@@ -13,7 +13,7 @@ import {
   type RecommendedGame,
   type RecommendationsResult,
 } from "./content-store";
-import { alertsCta, dailyCards, esc, fmtDate, gameCard, gameTile, layout } from "./pages";
+import { alertsCta, dailyCards, displayTitle, esc, fmtDate, freeGameFilterChips, platformTokens, gameCard, gameTile, imgTag, layout, sortFreeGames } from "./pages";
 
 function utcStamp(iso: string): string {
   return new Date(iso).toLocaleString("en-US", {
@@ -27,21 +27,23 @@ function dealCard(d: DealItem): string {
     : d.metacriticScore
       ? `<span class="rating-pill">MC ${d.metacriticScore}</span>`
       : "";
-  return `<article class="card" data-stores="${esc(d.storeName.toLowerCase())}">` +
-    `<div class="thumb">${d.thumb ? `<img src="${esc(d.thumb)}" alt="${esc(d.title)} deal" loading="lazy" decoding="async" width="460" height="215">` : ""}<span class="store">${esc(d.storeName)}</span><span class="off-deal">-${d.savingsPct}%</span></div>` +
+  return `<article class="card" data-group="${esc(d.storeName.toLowerCase())}">` +
+    `<div class="thumb">${imgTag(d.thumb, `${displayTitle(d.title)} deal`, 'loading="lazy" decoding="async" width="460" height="215"', d.thumbFallback || "")}<span class="off-deal">-${d.savingsPct}%</span></div>` +
     `<div class="card-body">` +
-    `<h3>${esc(d.title)}</h3>` +
-    `<div class="badges"><span class="badge">${esc(d.storeName)}</span>${score ? `<span class="badge">${score}</span>` : ""}</div>` +
+    `<div class="store-line"><span class="store-name">${esc(d.storeName)}</span></div>` +
+    `<h3>${esc(displayTitle(d.title))}</h3>` +
+    `${score ? `<div class="badges"><span class="badge">${score}</span></div>` : ""}` +
     `<div class="price-row"><div class="price"><s>${esc(d.normalPrice)}</s><span class="free">${esc(d.salePrice)}</span></div><span class="ends">Save ${d.savingsPct}%</span></div>` +
     `<a class="btn btn-claim" href="${esc(d.dealUrl)}" target="_blank" rel="nofollow noopener">Get Deal</a>` +
     `</div></article>`;
 }
 
 function recCard(g: RecommendedGame): string {
-  return `<article class="card" data-stores="${esc((g.platform + " " + g.genre).toLowerCase())}">` +
-    `<div class="thumb">${g.thumbnail ? `<img src="${esc(g.thumbnail)}" alt="${esc(g.title)} cover" loading="lazy" decoding="async" width="365" height="206">` : ""}<span class="store">${esc(g.genre)}</span><span class="off">FREE TO PLAY</span></div>` +
+  return `<article class="card" data-group="${esc((g.platform + " " + g.genre).toLowerCase())}">` +
+    `<div class="thumb">${imgTag(g.thumbnail, `${displayTitle(g.title)} cover`, 'loading="lazy" decoding="async" width="365" height="206"')}</div>` +
     `<div class="card-body">` +
-    `<h3>${esc(g.title)}</h3>` +
+    `<div class="store-line"><span class="store-name">${esc(g.genre)}</span><span class="f2p">Free to play</span></div>` +
+    `<h3>${esc(displayTitle(g.title))}</h3>` +
     `<p class="rec-desc">${esc(g.description)}</p>` +
     `<div class="badges"><span class="badge">${esc(g.platform)}</span>${g.publisher ? `<span class="badge">${esc(g.publisher)}</span>` : ""}</div>` +
     `<a class="btn btn-claim" href="${esc(g.url)}" target="_blank" rel="nofollow noopener">Play Free</a>` +
@@ -50,8 +52,8 @@ function recCard(g: RecommendedGame): string {
 
 function newsCard(n: NewsItem): string {
   const dateStr = fmtDate(n.pubDate);
-  return `<article class="news-card" data-stores="${esc(n.source.toLowerCase())}">` +
-    `${n.image ? `<div class="news-thumb"><img src="${esc(n.image)}" alt="${esc(n.title)}" loading="lazy" decoding="async"></div>` : ""}` +
+  return `<article class="news-card" data-group="${esc(n.source.toLowerCase())}">` +
+    `${n.image ? `<div class="news-thumb">${imgTag(n.image, n.title)}</div>` : ""}` +
     `<div class="news-body">` +
     `<div class="news-meta"><span class="news-src">${esc(n.source)}</span><span>${esc(dateStr)}</span></div>` +
     `<h3><a class="claim-link" href="${esc(n.link)}" target="_blank" rel="nofollow noopener">${esc(n.title)}</a></h3>` +
@@ -67,7 +69,11 @@ export function homePage(
   news: NewsResult,
   origin: string
 ): string {
-  const androidGames = filterFreeGamesByHub(fg.games, "android");
+  const games = sortFreeGames(fg.games);
+  const androidGames = sortFreeGames(filterFreeGamesByHub(fg.games, "android"));
+  const shown = games.slice(0, 8);
+  const steamPick = games.find((g) => /steam/.test(platformTokens(g)));
+  if (steamPick && !shown.some((g) => /steam/.test(platformTokens(g)))) shown[shown.length - 1] = steamPick;
   const totalCodes = codes.games.reduce((n, g) => n + g.active.length, 0);
   const topDeals = deals.deals.slice(0, 8);
   const topRecs = recs.games.slice(0, 8);
@@ -76,23 +82,23 @@ export function homePage(
     `<div class="page-head"><div><h1>Free Games, Big Deals &amp; Live Redeem Codes</h1><p class="sub">Your automated daily hub for 100%-off PC &amp; Android games, 70–95% Steam discounts, live redeem codes, free-to-play picks, gaming news, and daily challenges.</p></div><div class="meta">Updated ${esc(utcStamp(fg.fetchedAt))}</div></div>`,
     `<div class="hero-stats"><a class="hero-stat" href="/free-games"><b>${fg.games.length}</b> Free Games</a><a class="hero-stat" href="/android"><b>${androidGames.length}</b> Android &amp; Mobile</a><a class="hero-stat" href="/deals"><b>${deals.deals.length}</b> Big Deals</a><a class="hero-stat" href="/codes"><b>${totalCodes}</b> Active Codes</a><a class="hero-stat" href="/recommendations"><b>${recs.games.length}</b> Free-to-Play Picks</a><a class="hero-stat" href="/news"><b>${news.items.length}</b> News Headlines</a></div>`,
     adSlot("top"),
-    `<section class="section"><div class="section-head"><h2>Free Games Today (100% Off)</h2><a href="/free-games">All ${fg.games.length} free games →</a></div><div class="hub-pills"><a class="hub-pill" href="/free-games/steam">Steam</a><a class="hub-pill" href="/free-games/epic">Epic Games</a><a class="hub-pill" href="/android">Android &amp; Mobile</a><a class="hub-pill" href="/free-games/pc">PC</a><a class="hub-pill" href="/free-games/console">Console</a></div><div class="grid">${fg.games.slice(0, 8).map(gameCard).join("")}</div></section>`,
+    `<section class="section"><div class="section-head"><h2>Free Games Today</h2><a class="view-all" href="/free-games">All ${fg.games.length} free games →</a></div><nav class="hub-pills" aria-label="Platform hubs"><a class="hub-pill" href="/free-games/steam">Steam</a><a class="hub-pill" href="/free-games/epic">Epic Games</a><a class="hub-pill" href="/android">Android &amp; Mobile</a><a class="hub-pill" href="/free-games/pc">PC</a><a class="hub-pill" href="/free-games/console">Console</a></nav><div class="filters" role="group" aria-label="Filter by platform">${freeGameFilterChips(shown)}</div><div class="grid" id="free-grid">${shown.map(gameCard).join("")}</div><p class="meta hidden" id="filter-empty">No free games on this platform right now.</p></section>`,
   ];
   if (androidGames.length) {
-    sections.push(`<section class="section"><div class="section-head"><h2>Android &amp; Mobile Freebies</h2><a href="/android">All Android picks →</a></div><div class="grid">${androidGames.slice(0, 4).map(gameCard).join("")}</div></section>`);
+    sections.push(`<section class="section"><div class="section-head"><h2>Android &amp; Mobile Freebies</h2><a class="view-all" href="/android">All Android picks →</a></div><div class="grid">${androidGames.slice(0, 4).map(gameCard).join("")}</div></section>`);
   }
   if (topDeals.length) {
-    sections.push(`<section class="section"><div class="section-head"><h2>Big PC &amp; Steam Deals (Up to 95% Off)</h2><a href="/deals">All ${deals.deals.length} deals →</a></div><div class="grid">${topDeals.map(dealCard).join("")}</div></section>`);
+    sections.push(`<section class="section"><div class="section-head"><h2>Big PC &amp; Steam Deals (Up to 95% Off)</h2><a class="view-all" href="/deals">All ${deals.deals.length} deals →</a></div><div class="grid">${topDeals.map(dealCard).join("")}</div></section>`);
   }
   sections.push(adSlot("infeed"));
-  sections.push(`<section class="section"><div class="section-head"><h2>Trending Redeem Codes</h2><a href="/codes">All ${codes.games.length} games →</a></div><div class="code-grid">${codes.games.slice(0, 6).map(gameTile).join("")}</div><p class="meta" style="margin-top:8px">${totalCodes} active codes and reward links · Auto-synced every 2 hours.</p></section>`);
+  sections.push(`<section class="section"><div class="section-head"><h2>Trending Redeem Codes</h2><a class="view-all" href="/codes">All ${codes.games.length} games →</a></div><div class="code-grid">${codes.games.slice(0, 6).map(gameTile).join("")}</div><p class="meta" style="margin-top:8px">${totalCodes} active codes and reward links · Auto-synced every 2 hours.</p></section>`);
   if (topRecs.length) {
-    sections.push(`<section class="section"><div class="section-head"><h2>Top Free-to-Play Recommendations</h2><a href="/recommendations">Browse all ${recs.games.length} games →</a></div><div class="hub-pills">${GENRES.map((g) => `<a class="hub-pill" href="/games/${g.slug}">${esc(g.name)}</a>`).join("")}</div><div class="grid">${topRecs.map(recCard).join("")}</div></section>`);
+    sections.push(`<section class="section"><div class="section-head"><h2>Top Free-to-Play Recommendations</h2><a class="view-all" href="/recommendations">Browse all ${recs.games.length} games →</a></div><div class="hub-pills">${GENRES.map((g) => `<a class="hub-pill" href="/games/${g.slug}">${esc(g.name)}</a>`).join("")}</div><div class="grid">${topRecs.map(recCard).join("")}</div></section>`);
   }
   if (topNews.length) {
-    sections.push(`<section class="section"><div class="section-head"><h2>Latest Gaming News &amp; Updates</h2><a href="/news">All ${news.items.length} headlines →</a></div><div class="news-grid">${topNews.map(newsCard).join("")}</div></section>`);
+    sections.push(`<section class="section"><div class="section-head"><h2>Latest Gaming News &amp; Updates</h2><a class="view-all" href="/news">All ${news.items.length} headlines →</a></div><div class="news-grid">${topNews.map(newsCard).join("")}</div></section>`);
   }
-  sections.push(`<section class="section"><div class="section-head"><h2>Daily Gamer Challenges</h2><a href="/daily">Play all →</a></div>${dailyCards()}</section>`);
+  sections.push(`<section class="section"><div class="section-head"><h2>Daily Gamer Challenges</h2><a class="view-all" href="/daily">Play all →</a></div>${dailyCards()}</section>`);
   sections.push(alertsCta());
   return layout({
     title: "LootDrop — Free Games Today, Android Freebies, Steam Deals & Live Redeem Codes",
@@ -156,7 +162,7 @@ export function platformHubPage(
   extra?: { codes?: LiveCodesResult; news?: NewsResult; deals?: DealsResult }
 ): string {
   const m = HUB_META[hub];
-  const filtered = filterFreeGamesByHub(fg.games, hub);
+  const filtered = sortFreeGames(filterFreeGamesByHub(fg.games, hub));
   const mobileSlugs = ["genshin-impact", "honkai-star-rail", "wuthering-waves", "zenless-zone-zero", "mobile-legends", "free-fire", "brawl-stars", "clash-royale"];
   const mobileCodes = hub === "android" && extra?.codes ? extra.codes.games.filter((g) => /mobile|android|ios|cross/i.test(g.platform) || mobileSlugs.includes(g.slug)) : [];
   const mobileNews = hub === "android" && extra?.news ? extra.news.items.filter((n) => n.source === "PocketGamer").slice(0, 6) : [];
@@ -174,7 +180,7 @@ export function platformHubPage(
       : `<div class="notice">No active ${esc(hub.toUpperCase())} giveaways right at this hour — check back in 2 hours or browse <a href="/free-games">all free games</a> and <a href="/deals">big deals</a>.</div>`,
   ];
   if (hub === "epic" && fg.upcoming.length) {
-    const upHtml = fg.upcoming.map((g) => `<div class="up-card">${g.image ? `<img src="${esc(g.image)}" alt="" loading="lazy">` : ""}<div><div class="k">Free next</div><h3>${esc(g.title)}</h3>${g.endDate ? `<span class="ends" data-ends="${esc(g.endDate)}" data-starts>${esc(fmtDate(g.endDate))}</span>` : ""}</div></div>`).join("");
+    const upHtml = fg.upcoming.map((g) => `<div class="up-card">${g.image ? imgTag(g.image, "", 'loading="lazy"') : ""}<div><div class="k">Free next</div><h3>${esc(displayTitle(g.title))}</h3>${g.endDate ? `<span class="ends" data-ends="${esc(g.endDate)}" data-starts>${esc(fmtDate(g.endDate))}</span>` : ""}</div></div>`).join("");
     parts.push(`<section class="section"><div class="section-head"><h2>Coming Next on Epic Games</h2></div><div class="upcoming">${upHtml}</div></section>`);
   }
   if (mobileCodes.length) {
@@ -217,8 +223,8 @@ export function dealsPage(data: DealsResult, origin: string): string {
   const storeCounts = new Map<string, number>();
   for (const d of data.deals) storeCounts.set(d.storeName, (storeCounts.get(d.storeName) || 0) + 1);
   const topStores = Array.from(storeCounts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 7);
-  const chips = [`<button class="chip on" data-filter="all">All <small>${data.deals.length}</small></button>`]
-    .concat(topStores.map(([s, c]) => `<button class="chip" data-filter="${esc(s.toLowerCase())}">${esc(s)} <small>${c}</small></button>`))
+  const chips = [`<button class="chip on" data-filter="all" aria-pressed="true">All <small>${data.deals.length}</small></button>`]
+    .concat(topStores.map(([s, c]) => `<button class="chip" data-filter="${esc(s.toLowerCase())}" aria-pressed="false">${esc(s)} <small>${c}</small></button>`))
     .join("");
   const body = [
     `<div class="page-head"><div><h1>Big PC &amp; Steam Deals (70–95% Off)</h1><p class="sub">Top-rated PC game discounts under $20, sorted by deal rating and savings percentage via CheapShark. Updated automatically every 2 hours.</p></div><div class="meta">${data.deals.length} live deals · Updated ${esc(utcStamp(data.fetchedAt))}</div></div>`,
@@ -319,8 +325,8 @@ export function genrePage(genre: GenreDef, data: RecommendationsResult, origin: 
 export function newsPage(data: NewsResult, origin: string): string {
   const counts = new Map<string, number>();
   for (const n of data.items) counts.set(n.source, (counts.get(n.source) || 0) + 1);
-  const chips = [`<button class="chip on" data-filter="all">All <small>${data.items.length}</small></button>`]
-    .concat(Array.from(counts.entries()).map(([s, c]) => `<button class="chip" data-filter="${esc(s.toLowerCase())}">${esc(s)} <small>${c}</small></button>`))
+  const chips = [`<button class="chip on" data-filter="all" aria-pressed="true">All <small>${data.items.length}</small></button>`]
+    .concat(Array.from(counts.entries()).map(([s, c]) => `<button class="chip" data-filter="${esc(s.toLowerCase())}" aria-pressed="false">${esc(s)} <small>${c}</small></button>`))
     .join("");
   const body = [
     `<div class="page-head"><div><h1>Latest Gaming News &amp; Updates</h1><p class="sub">Fresh PC, console, and Android/mobile gaming headlines aggregated automatically every 2 hours from PC Gamer, Eurogamer, and PocketGamer.</p></div><div class="meta">${data.items.length} headlines · Updated ${esc(utcStamp(data.fetchedAt))}</div></div>`,

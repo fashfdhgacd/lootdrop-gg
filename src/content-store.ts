@@ -20,6 +20,7 @@ export interface DealItem {
   storeId: string;
   dealUrl: string;
   thumb: string;
+  thumbFallback?: string; // CheapShark thumbnail, used if the Steam header image fails
   metacriticScore: number;
   steamRatingText: string;
   steamRatingPercent: number;
@@ -233,6 +234,7 @@ export async function fetchLiveDeals(): Promise<DealsResult> {
         storeId,
         dealUrl: `https://www.cheapshark.com/redirect?dealID=${d.dealID}`,
         thumb,
+        thumbFallback: String(d.thumb ?? ""),
         metacriticScore: Number(d.metacriticScore || 0),
         steamRatingText: String(d.steamRatingText || ""),
         steamRatingPercent: Number(d.steamRatingPercent || 0),

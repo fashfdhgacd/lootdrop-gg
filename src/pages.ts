@@ -12,6 +12,63 @@ export function esc(s: unknown): string {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 }
 
+const IMG_PLACEHOLDER = "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 460 215%22%3E%3Crect width=%22460%22 height=%22215%22 fill=%22%23161c26%22/%3E%3Cpath d=%22M196 132l30-36 22 26 14-16 22 26z%22 fill=%22%23323d4e%22/%3E%3Ccircle cx=%22206%22 cy=%2284%22 r=%2210%22 fill=%22%23323d4e%22/%3E%3Ctext x=%22230%22 y=%22168%22 font-family=%22sans-serif%22 font-size=%2218%22 fill=%22%239aa4b5%22 text-anchor=%22middle%22%3ELootDrop%3C/text%3E%3C/svg%3E";
+
+/** <img> that never renders broken: on error it swaps to a secondary URL (if any), then to an inline SVG placeholder. */
+export function imgTag(src: string, alt: string, attrs = 'loading="lazy" decoding="async"', fallback = ""): string {
+  if (!src) return `<img src="${IMG_PLACEHOLDER}" alt="${esc(alt)}" class="img-fallback" ${attrs}>`;
+  const fb = fallback && fallback !== src ? fallback : "";
+  const onerror = fb
+    ? `if(this.dataset.fb){this.src=this.dataset.fb;delete this.dataset.fb}else{this.onerror=null;this.src='${IMG_PLACEHOLDER}';this.classList.add('img-fallback')}`
+    : `this.onerror=null;this.src='${IMG_PLACEHOLDER}';this.classList.add('img-fallback')`;
+  return `<img src="${esc(src)}"${fb ? ` data-fb="${esc(fb)}"` : ""} alt="${esc(alt)}" ${attrs} onerror="${esc(onerror)}">`;
+}
+
+const TITLE_ACRONYMS = new Set(["PUBG", "EA", "PGA", "UFL", "DLC", "VR", "PC", "FPS", "RPG", "MMO", "MMORPG", "II", "III", "IV", "VI", "VII", "VIII", "IX", "XI", "USA", "UK", "HD", "AI", "GTA", "NBA", "NFL", "MLB", "F1", "GOTY", "PVP", "PVE"]);
+const TITLE_SMALL = new Set(["a", "an", "the", "of", "and", "or", "in", "on", "to", "for", "vs", "at", "by"]);
+
+/** Turns ALL-CAPS titles ("ANCIENT EVIL") into clean Title Case; mixed-case titles are untouched. */
+export function displayTitle(title: string): string {
+  const t = String(title ?? "").trim();
+  const letters = t.replace(/[^A-Za-z]/g, "");
+  if (letters.length < 4 || letters !== letters.toUpperCase()) return t;
+  let wordIndex = 0;
+  return t.replace(/[A-Za-z][A-Za-z'.]*/g, (w) => {
+    const i = wordIndex++;
+    if (TITLE_ACRONYMS.has(w.toUpperCase())) return w.toUpperCase();
+    if (/^(?:[A-Z]\.){2,}$/.test(w)) return w;
+    const lower = w.toLowerCase();
+    if (i > 0 && TITLE_SMALL.has(lower)) return lower;
+    return lower.charAt(0).toUpperCase() + lower.slice(1);
+  });
+}
+
+function storeRank(g: FreeGame): number {
+  const s = (g.store || "").toLowerCase();
+  const hay = [g.store, ...g.platforms].join(" ").toLowerCase();
+  if (/indiegala/.test(s)) return 7;
+  if (/epic/.test(s)) return 0;
+  if (/steam/.test(s)) return 1;
+  if (/gog/.test(s)) return 2;
+  if (/playstation|psn/.test(s)) return 3;
+  if (/xbox/.test(s)) return 4;
+  if (/google play|android|mobile|ios|app store/.test(s) || /android|ios|google play/.test(hay)) return 5;
+  return 6;
+}
+
+/** Major stores (Epic, Steam, GOG, PlayStation, Xbox, mobile) first, IndieGala last; stable within a tier. */
+export function sortFreeGames(games: FreeGame[]): FreeGame[] {
+  return games.map((g, i) => [g, i] as const).sort((a, b) => storeRank(a[0]) - storeRank(b[0]) || a[1] - b[1]).map(([g]) => g);
+}
+
+export function freeGameFilterChips(games: FreeGame[]): string {
+  const stores = ["Steam", "Epic Games", "GOG", "PC", "Mobile"];
+  const count = (s: string) => games.filter((g) => platformTokens(g).includes(s.toLowerCase())).length;
+  return [`<button class="chip on" data-filter="all" aria-pressed="true">All <small>${games.length}</small></button>`]
+    .concat(stores.filter((s) => count(s) > 0).map((s) => `<button class="chip" data-filter="${esc(s.toLowerCase())}" aria-pressed="false">${esc(s)} <small>${count(s)}</small></button>`))
+    .join("");
+}
+
 function jsonLd(data: unknown): string {
   return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
 }
@@ -56,7 +113,7 @@ ${adScripts()}
 </head>
 <body>
 <header class="top"><div class="wrap top-in">
-<a class="logo" href="/" aria-label="LootDrop home"><span class="logo-mark">L</span><span>Loot<b>Drop</b></span></a>
+<a class="logo" href="/" aria-label="LootDrop home"><span class="logo-mark">L</span><span>Loot<b>Drop</b></span><span class="logo-live" title="Live feed" aria-hidden="true"></span></a>
 <nav class="nav" aria-label="Main">${nav("/free-games", "free", "Free Games")}${nav("/android", "android", "Android")}${nav("/deals", "deals", "Deals")}${nav("/codes", "codes", "Codes")}${nav("/recommendations", "games", "Games")}${nav("/news", "news", "News")}${nav("/daily", "daily", "Daily")}</nav>
 <div class="top-right"><span class="live"><i></i>Live feed</span></div>
 </div></header>
@@ -75,7 +132,7 @@ ${o.body}
 export function alertsCta(): string {
   return `<section class="alerts" aria-labelledby="alerts-title">
 <div><h2 id="alerts-title">Get Free Game Alerts</h2><p>Be first to know when a new 100%-off game or redeem code drops. Telegram channel and Web Push alerts are coming soon.</p></div>
-<form id="alert-form"><input type="email" name="email" placeholder="Email for alerts (optional)" aria-label="Email for alerts" autocomplete="email"><button class="btn btn-blue" type="submit">Notify me</button><p class="msg hidden" id="alert-msg" role="status"></p></form>
+<form id="alert-form"><input type="email" name="email" placeholder="Enter your email" aria-label="Email for alerts" autocomplete="email"><button class="btn btn-blue" type="submit">Notify me</button><p class="msg hidden" id="alert-msg" role="status"></p></form>
 </section>`;
 }
 
@@ -92,27 +149,26 @@ export function gameCard(g: FreeGame): string {
   const badges = Array.from(new Set(g.platforms.filter((p) => !/drm-free/i.test(p)))).slice(0, 3);
   const ends = g.endDate
     ? `<span class="ends" data-ends="${esc(g.endDate)}" title="Ends ${esc(fmtDate(g.endDate))}">Ends ${esc(fmtDate(g.endDate))}</span>`
-    : `<span class="ends">Limited time</span>`;
+    : "";
+  const title = displayTitle(g.title);
   return `<article class="card" data-stores="${esc(platformTokens(g))}">
-<div class="thumb">${g.image ? `<img src="${esc(g.image)}" alt="${esc(g.title)} cover" loading="lazy" decoding="async" width="460" height="215">` : ""}<span class="store">${esc(g.store)}</span><span class="off">100% OFF</span></div>
+<div class="thumb">${imgTag(g.image, `${title} cover`, 'loading="lazy" decoding="async" width="460" height="215"')}</div>
 <div class="card-body">
-<h3>${esc(g.title)}</h3>
+<div class="store-line"><span class="store-name">${esc(g.store)}</span></div>
+<h3>${esc(title)}</h3>
 <div class="badges">${badges.map((b) => `<span class="badge">${esc(b)}</span>`).join("")}</div>
 <div class="price-row"><div class="price">${g.worth ? `<s>${esc(g.worth)}</s>` : ""}<span class="free">FREE</span></div>${ends}</div>
 <a class="btn btn-claim" href="${esc(g.url)}" target="_blank" rel="nofollow noopener">Claim Free</a>
 </div></article>`;
 }
 
-export function freeGamesPage(data: FreeGamesResult, origin: string, path: string): string {
-  const stores = ["Steam", "Epic Games", "GOG", "PC", "Mobile"];
-  const count = (s: string) => data.games.filter((g) => platformTokens(g).includes(s.toLowerCase())).length;
-  const chips = [`<button class="chip on" data-filter="all">All <small>${data.games.length}</small></button>`]
-    .concat(stores.filter((s) => count(s) > 0).map((s) => `<button class="chip" data-filter="${esc(s.toLowerCase())}">${esc(s)} <small>${count(s)}</small></button>`))
-    .join("");
+export function freeGamesPage(input: FreeGamesResult, origin: string, path: string): string {
+  const data: FreeGamesResult = { ...input, games: sortFreeGames(input.games) };
+  const chips = freeGameFilterChips(data.games);
   const updated = new Date(data.fetchedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC", hour12: false });
   const upcoming = data.upcoming.length
     ? `<section class="section"><div class="section-head"><h2>Coming next on Epic Games</h2></div><div class="upcoming">${data.upcoming
-        .map((g) => `<div class="up-card">${g.image ? `<img src="${esc(g.image)}" alt="" loading="lazy">` : ""}<div><div class="k">Free next</div><h3>${esc(g.title)}</h3>${g.endDate ? `<span class="ends" data-ends="${esc(g.endDate)}" data-starts>${esc(fmtDate(g.endDate))}</span>` : ""}</div></div>`)
+        .map((g) => `<div class="up-card">${g.image ? imgTag(g.image, "", 'loading="lazy"') : ""}<div><div class="k">Free next</div><h3>${esc(displayTitle(g.title))}</h3>${g.endDate ? `<span class="ends" data-ends="${esc(g.endDate)}" data-starts>${esc(fmtDate(g.endDate))}</span>` : ""}</div></div>`)
         .join("")}</div></section>`
     : "";
   const totalCodes = GAMES.reduce((n, g) => n + g.active.length, 0);
@@ -158,7 +214,8 @@ ${alertsCta()}`;
 }
 
 export function gameTile(g: GameCodes): string {
-  return `<a class="game-tile" href="/codes/${g.slug}"><span class="gicon" style="background:${g.accent}">${esc(g.short)}</span><span><h3>${esc(g.name)}</h3><span class="meta">${esc(g.platform)}</span></span><span class="count"><b>${g.active.length}</b><span>${g.kind === "link" ? "rewards" : "active"}</span></span></a>`;
+  const plats = g.platform.split(/\s*·\s*/).map((p) => p.trim()).filter(Boolean);
+  return `<a class="game-tile" href="/codes/${g.slug}"><span class="gicon">${esc(g.short)}</span><span class="tile-text"><h3>${esc(displayTitle(g.name))}</h3><span class="plats">${plats.map((p) => `<span class="plat">${esc(p)}</span>`).join("")}</span></span><span class="count"><b>${g.active.length}</b><span>${g.kind === "link" ? "rewards" : "active"}</span></span><span class="tile-chev" aria-hidden="true">›</span></a>`;
 }
 
 export function checkedLabel(iso: string = LAST_CHECKED): string {
@@ -168,11 +225,11 @@ export function checkedLabel(iso: string = LAST_CHECKED): string {
 export function codesIndex(origin: string, games: GameCodes[] = GAMES, checkedAt: string = LAST_CHECKED): string {
   const total = games.reduce((n, g) => n + g.active.length, 0);
   const body = `
-<div class="page-head"><div><h1>Redeem Codes</h1><p class="sub">Active codes and free reward links for popular games, with one-tap copy. Codes are collected from public community trackers and labelled honestly.</p></div>
+<div class="page-head"><div><h1>Redeem Codes</h1><p class="sub">Pick a game for one-tap copyable codes. Active codes and free reward links are collected from public community trackers and labelled honestly.</p></div>
 <div class="meta">${total} active · Last checked ${esc(checkedLabel(checkedAt))}</div></div>
 ${adSlot("top")}
 <div class="code-grid">${games.map(gameTile).join("")}</div>
-<section class="section"><div class="side-box"><h2>How we label codes</h2><p><span class="tag community">Community-listed</span> means public code trackers listed the code as working on the date shown. LootDrop does not redeem codes itself, so a code can still fail if it expired, was already used, or is region-locked. We never publish made-up codes.</p></div></section>
+<section class="section"><div class="side-box prose-box"><h2>How we label codes</h2><p><span class="tag community">Community-listed</span> means public code trackers listed the code as working on the date shown. LootDrop does not redeem codes itself, so a code can still fail if it expired, was already used, or is region-locked. We never publish made-up codes.</p></div></section>
 ${alertsCta()}`;
   return layout({
     title: "Redeem Codes for Roblox, Genshin, Star Rail, MLBB & More | LootDrop",
