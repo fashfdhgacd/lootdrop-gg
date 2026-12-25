@@ -424,22 +424,29 @@ function normalizeDeal(d: any, storeMap: Record<string, string>): DealItem {
   };
 }
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 export async function fetchLiveDeals(): Promise<DealsResult> {
-  const [p0, p1, p2, storesRes] = await Promise.allSettled([
-    fetchJson(`${CHEAPSHARK_DEALS_BASE}&pageNumber=0`),
-    fetchJson(`${CHEAPSHARK_DEALS_BASE}&pageNumber=1`),
-    fetchJson(`${CHEAPSHARK_DEALS_BASE}&pageNumber=2`),
-    fetchJson(CHEAPSHARK_STORES_URL),
-  ]);
   const storeMap: Record<string, string> = { ...DEFAULT_STORES };
-  if (storesRes.status === "fulfilled" && Array.isArray(storesRes.value)) {
-    for (const s of storesRes.value) {
-      if (s?.storeID && s?.storeName) storeMap[String(s.storeID)] = String(s.storeName);
-    }
-  }
   const rawAll: any[] = [];
-  for (const res of [p0, p1, p2]) {
-    if (res.status === "fulfilled" && Array.isArray(res.value)) rawAll.push(...res.value);
+  // Fetch sequentially with a short pause so CheapShark does not 429 burst requests from Worker IPs.
+  for (const page of [0, 1, 2]) {
+    try {
+      const arr = await fetchJson(`${CHEAPSHARK_DEALS_BASE}&pageNumber=${page}`, 9000);
+      if (Array.isArray(arr)) rawAll.push(...arr);
+    } catch {
+      if (page === 0) {
+        await sleep(700);
+        try {
+          const fallbackArr = await fetchJson("https://www.cheapshark.com/api/1.0/deals?onSale=1&lowerPrice=0&upperPrice=25&pageSize=60&sortBy=Deal%20Rating", 9000);
+          if (Array.isArray(fallbackArr)) rawAll.push(...fallbackArr);
+        } catch {
+          // ignore
+        }
+      }
+      break;
+    }
+    if (page < 2) await sleep(450);
   }
   if (rawAll.length === 0) {
     return { deals: [], fetchedAt: new Date().toISOString(), fallback: true };
@@ -489,9 +496,13 @@ export async function getCachedDeals(env: StatsEnv): Promise<DealsResult> {
   const hit = memGet<DealsResult>("deals");
   if (hit) return hit;
   const d1 = await readD1Cache<DealsResult>(env, "deals");
-  if (d1 && Array.isArray(d1.deals) && d1.deals.length > 0 && d1.deals[0].slug) {
-    memSet("deals", d1);
-    return d1;
+  if (d1 && Array.isArray(d1.deals) && d1.deals.length > 0) {
+    const fixed: DealsResult = {
+      ...d1,
+      deals: d1.deals.map((d) => (d.slug ? d : { ...d, slug: makeDealSlug(d.title, d.steamAppId, d.gameId) })),
+    };
+    memSet("deals", fixed);
+    return fixed;
   }
   const live = await fetchLiveDeals().catch(() => ({ deals: [], fetchedAt: new Date().toISOString(), fallback: true }));
   memSet("deals", live);
