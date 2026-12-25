@@ -1,7 +1,7 @@
 // Monetag ad configuration for LootDrop.
 //
-// Ads are OFF until enabled below. Nothing is loaded from any ad network while
-// MONETAG.enabled is false, so the prototype stays clean and fast.
+// Ads are ON: Vignette 12566160 and In-Page Push 12566167 on public pages only.
+// /pemilik uses its own template and never calls adScripts().
 //
 // HOW TO TURN ON MONETAG (when your Monetag account is ready):
 //   1. In the Monetag dashboard create the zones you want:
@@ -27,12 +27,16 @@ export interface MonetagConfig {
 }
 
 export const MONETAG: MonetagConfig = {
-  enabled: false,
-  vignetteScriptSrc: "",
-  vignetteZoneId: "",
-  inPagePushScriptSrc: "",
-  inPagePushZoneId: "",
+  enabled: true,
+  vignetteScriptSrc: "https://n6wxm.com/vignette.min.js",
+  vignetteZoneId: "12566160",
+  inPagePushScriptSrc: "https://nap5k.com/tag.min.js",
+  inPagePushZoneId: "12566167",
 };
+
+/** Exact Monetag tags issued for lootdrop.web.id. */
+const VIGNETTE_TAG = `<script>(function(s){s.dataset.zone='12566160',s.src='https://n6wxm.com/vignette.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))</script>`;
+const IN_PAGE_PUSH_TAG = `<script>(function(s){s.dataset.zone='12566167',s.src='https://nap5k.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))</script>`;
 
 /** Paste Monetag's ads.txt line(s) here if they ask for it. Served at /ads.txt. */
 export const ADS_TXT = "";
@@ -40,19 +44,12 @@ export const ADS_TXT = "";
 /** Where the clean banner placeholders sit. They render only when ads are enabled. */
 export type AdSlot = "top" | "infeed" | "sidebar";
 
-export function adSlot(slot: AdSlot): string {
-  if (!MONETAG.enabled) return "";
-  return `<div class="ad-slot ad-${slot}" data-ad-slot="${slot}" aria-label="Advertisement"><span>Advertisement</span></div>`;
+export function adSlot(_slot: AdSlot): string {
+  // No display-banner zone was created. Do not render empty "Advertisement" placeholders.
+  return "";
 }
 
 export function adScripts(): string {
   if (!MONETAG.enabled) return "";
-  const tags: string[] = [];
-  if (MONETAG.vignetteScriptSrc && MONETAG.vignetteZoneId) {
-    tags.push(`<script src="${MONETAG.vignetteScriptSrc}" data-zone="${MONETAG.vignetteZoneId}" async data-cfasync="false"></script>`);
-  }
-  if (MONETAG.inPagePushScriptSrc && MONETAG.inPagePushZoneId) {
-    tags.push(`<script src="${MONETAG.inPagePushScriptSrc}" data-zone="${MONETAG.inPagePushZoneId}" async data-cfasync="false"></script>`);
-  }
-  return tags.join("\n");
+  return [VIGNETTE_TAG, IN_PAGE_PUSH_TAG].join("\n");
 }
