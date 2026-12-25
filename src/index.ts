@@ -44,6 +44,14 @@ function asset(body: string, type: string): Response {
   return new Response(body, { headers: { "Content-Type": type, "Cache-Control": "public, max-age=3600" } });
 }
 
+const MONETAG_SW = `self.options = {
+    "domain": "5gvci.com",
+    "zoneId": 12566144
+}
+self.lary = ""
+importScripts('https://5gvci.com/act/files/service-worker.min.js?r=sw')
+`;
+
 const FREE_HUBS = new Set<PlatformHub>(["steam", "epic", "pc", "console"]);
 
 export async function handle(request: Request, env: Env = {}, ctx?: Ctx): Promise<Response> {
@@ -69,6 +77,7 @@ export async function handle(request: Request, env: Env = {}, ctx?: Ctx): Promis
   if (path === "/favicon.svg" || path === "/favicon.ico") return asset(FAVICON, "image/svg+xml");
   if (path === "/robots.txt") return asset(robots(origin), "text/plain; charset=utf-8");
   if (path === "/ads.txt") return asset(ADS_TXT, "text/plain; charset=utf-8");
+  if (path === "/sw.js") return asset(MONETAG_SW, "application/javascript; charset=utf-8");
   if (path === `/${INDEXNOW_KEY}.txt`) return asset(INDEXNOW_KEY, "text/plain; charset=utf-8");
   if (path === "/sitemap.xml") return new Response(sitemap(origin), { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
   if (path === "/rss.xml") {

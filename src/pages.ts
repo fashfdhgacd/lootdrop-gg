@@ -41,6 +41,7 @@ export function layout(o: LayoutOpts): string {
 <link rel="canonical" href="${esc(canonical)}">
 ${o.noindex ? '<meta name="robots" content="noindex">' : '<meta name="robots" content="index,follow,max-image-preview:large">'}
 <meta name="theme-color" content="#0d1117">
+<meta name="monetag" content="75c70af7d84f312a85eb1d63fa85e34d">
 <meta property="og:site_name" content="LootDrop">
 <meta property="og:type" content="website">
 <meta property="og:title" content="${esc(o.title)}">
