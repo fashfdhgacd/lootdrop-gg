@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 1,
+  "runs": 2,
   "posts": [
     {
       "at": "2026-12-25T14:29:35.299Z",
@@ -16,6 +16,22 @@
         "gp-3909",
         "gp-3334",
         "gp-3328"
+      ]
+    },
+    {
+      "at": "2026-12-25T21:55:16.900Z",
+      "theme": "deals",
+      "message": "1586140300190031883",
+      "title": "Best Steam & PC Game Deals Today – December 25, 2026",
+      "keys": [
+        "/deal/suicide-squad-kill-the-justice-league-315210",
+        "/deal/sea-of-stars-sunset-edition-1244090",
+        "/deal/the-incredible-adventures-of-van-helsing-anthology-75825",
+        "/deal/f-i-s-h-1572270",
+        "/deal/lego-star-wars-the-skywalker-saga-galactic-edition-785847",
+        "/deal/middle-earth-the-shadow-bundle-648168",
+        "/deal/dying-light-2-stay-human-digital-extras-edition-1150220",
+        "/deal/disco-elysium-the-final-cut-632470"
       ]
     }
   ]
