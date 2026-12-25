@@ -5,6 +5,7 @@ import { adSlot, adScripts } from "./config/ads";
 import type { FreeGame, FreeGamesResult } from "./free-games";
 
 export const SITE = "LootDrop";
+export const SITE_ORIGIN = "https://lootdrop.web.id";
 
 export function esc(s: unknown): string {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));

@@ -5,7 +5,7 @@ import { CSS } from "./styles";
 import { CLIENT_JS } from "./client";
 import {
   freeGamesPage, codesIndex, codesGamePage, dailyIndex, emojiPage, reactionPage, triviaPage,
-  notFound, sitemap, robots, FAVICON,
+  notFound, sitemap, robots, FAVICON, SITE_ORIGIN,
 } from "./pages";
 
 export interface Env {}
@@ -30,7 +30,11 @@ function asset(body: string, type: string): Response {
 
 export async function handle(request: Request): Promise<Response> {
   const url = new URL(request.url);
-  const origin = url.origin;
+  if (url.hostname === "www.lootdrop.web.id") {
+    return Response.redirect(SITE_ORIGIN + url.pathname + url.search, 301);
+  }
+  // Canonical host for SEO tags, sitemap and robots, whichever host served the request.
+  const origin = SITE_ORIGIN;
   let path = url.pathname.replace(/\/+$/, "") || "/";
   if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method Not Allowed", { status: 405 });
 
