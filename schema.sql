@@ -28,3 +28,10 @@ CREATE TABLE IF NOT EXISTS daily_breakdown (
   views INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (day_wib, dim, key)
 );
+
+-- Server-automated content cache (updated ONLY by the 2-hour scheduled cron; ~6 writes/run = $0 extra).
+CREATE TABLE IF NOT EXISTS content_cache (
+  key TEXT PRIMARY KEY,
+  payload TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);

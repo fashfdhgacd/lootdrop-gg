@@ -173,11 +173,14 @@ const DASHBOARD = shell("Panel Pemilik · LootDrop", `<div class="wrap">
     var c = d.content || {};
     var dev = (d.devices || []).map(function(r){ return (r.device === "mobile" ? "HP" : "Desktop") + " " + n(r.views); }).join(" · ") || "-";
     document.getElementById("content").innerHTML =
-      "<tr><td>Game gratis aktif</td><td class=n>" + n(c.freeGames) + "</td></tr>" +
+      "<tr><td>Game gratis aktif</td><td class=n>" + n(c.freeGames) + " (Android/Mobile: " + n(c.androidGames) + ")</td></tr>" +
       "<tr><td>Game gratis akan datang</td><td class=n>" + n(c.upcoming) + "</td></tr>" +
-      "<tr><td>Refresh cron terakhir</td><td class=n>" + esc(wib(c.lastRefresh)) + (c.fallback ? " (cadangan)" : "") + "</td></tr>" +
+      "<tr><td>Diskon besar (CheapShark)</td><td class=n>" + n(c.deals) + " deals</td></tr>" +
+      "<tr><td>Rekomendasi game gratis</td><td class=n>" + n(c.recommendations) + " game</td></tr>" +
+      "<tr><td>Berita gaming (RSS)</td><td class=n>" + n(c.news) + " artikel</td></tr>" +
       "<tr><td>Kode redeem aktif</td><td class=n>" + n(c.activeCodes) + " (" + n(c.codeGames) + " game)</td></tr>" +
-      "<tr><td>Kode dicek terakhir</td><td class=n>" + esc(wib(c.codesChecked)) + "</td></tr>" +
+      "<tr><td>Refresh cron terakhir</td><td class=n>" + esc(wib(c.lastRefresh)) + (c.fallback ? " (cadangan)" : "") + "</td></tr>" +
+      "<tr><td>Ping IndexNow terakhir</td><td class=n>" + (c.lastIndexNowAt ? esc(wib(c.lastIndexNowAt)) + " (" + n(c.lastIndexNowCount) + " URL, HTTP " + (c.lastIndexNowStatus || "-") + ")" : "Belum pernah") + "</td></tr>" +
       "<tr><td>Baris data D1</td><td class=n>" + n(c.d1Rows) + "</td></tr>" +
       "<tr><td>Perangkat (7 hari)</td><td class=n>" + esc(dev) + "</td></tr>" +
       "<tr><td>Database</td><td class=n>" + (d.dbOk ? "D1 tersambung" : "D1 bermasalah") + "</td></tr>";

@@ -1,6 +1,7 @@
 // Owner analytics for LootDrop, stored in Cloudflare D1 (binding DB).
 // Cost: one D1 row INSERT per tracked event. No KV writes, no Durable Objects.
-import { getFreeGames } from "./free-games";
+import { filterFreeGamesByHub } from "./free-games";
+import { getCachedFreeGames, getCachedDeals, getCachedRecommendations, getCachedCodes, getCachedNews, getIndexNowMeta } from "./content-store";
 import { GAMES, LAST_CHECKED } from "./data/codes";
 
 export interface StatsEnv {
@@ -211,12 +212,17 @@ export async function buildStats(env: StatsEnv, now = Date.now()): Promise<Row> 
   }
   if (!chart.length) for (let i = 0; i < 14; i++) chart.push({ day: shiftDay(from14, i), views: 0, uniques: 0 });
 
-  let freeGames = { count: 0, upcoming: 0, fetchedAt: "", fallback: false };
-  try {
-    const fg = await getFreeGames();
-    freeGames = { count: fg.games.length, upcoming: fg.upcoming.length, fetchedAt: fg.fetchedAt, fallback: fg.fallback };
-  } catch {}
-  const activeCodes = GAMES.reduce((n, g) => n + g.active.length, 0);
+  const [fg, deals, recs, codes, news, idxMeta] = await Promise.all([
+    getCachedFreeGames(env).catch(() => ({ games: [], upcoming: [], fetchedAt: "", sources: { gamerpower: false, epic: false }, fallback: true })),
+    getCachedDeals(env).catch(() => ({ deals: [], fetchedAt: "", fallback: true })),
+    getCachedRecommendations(env).catch(() => ({ games: [], fetchedAt: "", fallback: true })),
+    getCachedCodes(env).catch(() => ({ games: GAMES, fetchedAt: LAST_CHECKED, liveUpdatedSlugs: [], fallback: true })),
+    getCachedNews(env).catch(() => ({ items: [], fetchedAt: "", sources: [], fallback: true })),
+    getIndexNowMeta(env).catch(() => ({ lastPingAt: null, lastPingCount: 0, lastPingStatus: null, knownIds: [] })),
+  ]);
+  const freeGames = { count: fg.games.length, upcoming: fg.upcoming.length, fetchedAt: fg.fetchedAt, fallback: fg.fallback };
+  const androidGames = filterFreeGamesByHub(fg.games, "android").length;
+  const activeCodes = codes.games.reduce((n, g) => n + g.active.length, 0);
 
   return {
     ok: true,
@@ -238,9 +244,16 @@ export async function buildStats(env: StatsEnv, now = Date.now()): Promise<Row> 
       upcoming: freeGames.upcoming,
       lastRefresh: freeGames.fetchedAt,
       fallback: freeGames.fallback,
-      codeGames: GAMES.length,
+      androidGames,
+      deals: deals.deals.length,
+      recommendations: recs.games.length,
+      news: news.items.length,
+      codeGames: codes.games.length,
       activeCodes,
-      codesChecked: LAST_CHECKED,
+      codesChecked: codes.fetchedAt || LAST_CHECKED,
+      lastIndexNowAt: idxMeta.lastPingAt,
+      lastIndexNowCount: idxMeta.lastPingCount,
+      lastIndexNowStatus: idxMeta.lastPingStatus,
       d1Rows: rows,
     },
   };

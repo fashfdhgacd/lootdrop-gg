@@ -16,7 +16,7 @@ async function loadModule(entry) {
 }
 
 test("routes return 200", async () => {
-  for (const p of ["/", "/free-games", "/codes", "/codes/genshin-impact", "/codes/blox-fruits", "/codes/brawl-stars", "/daily", "/daily/emoji", "/daily/reaction", "/daily/trivia", "/sitemap.xml", "/robots.txt", "/assets/app.css", "/assets/app.js", "/api/free-games"]) {
+  for (const p of ["/", "/free-games", "/android", "/free-games/steam", "/free-games/epic", "/free-games/pc", "/free-games/console", "/deals", "/recommendations", "/games/rpg", "/games/shooter", "/games/anime", "/news", "/codes", "/codes/genshin-impact", "/codes/blox-fruits", "/codes/brawl-stars", "/daily", "/daily/emoji", "/daily/reaction", "/daily/trivia", "/rss.xml", "/sitemap.xml", "/robots.txt", "/7f4a9c2e8b1d4f6a9e3c5b7d2a8f1e4c.txt", "/assets/app.css", "/assets/app.js", "/api/free-games"]) {
     const r = await fetch(BASE + p);
     assert.equal(r.status, 200, p);
   }
@@ -134,4 +134,41 @@ test("/api/track accepts a valid beacon and rejects junk", async () => {
   assert.equal(junk.status, 400);
   const js = await (await fetch(BASE + "/assets/app.js")).text();
   assert.match(js, /\/api\/track/);
+});
+
+
+test("new automated hubs: /android, /deals, /recommendations, /games/rpg, /news, /rss.xml, IndexNow", async () => {
+  const andHtml = await (await fetch(BASE + "/android")).text();
+  assert.match(andHtml, /Free Android/);
+  assert.match(andHtml, /application\/ld\+json/);
+
+  const dealsHtml = await (await fetch(BASE + "/deals")).text();
+  assert.match(dealsHtml, /Big PC &amp; Steam Deals/);
+  assert.match(dealsHtml, /Get Deal/);
+
+  const recHtml = await (await fetch(BASE + "/recommendations")).text();
+  assert.match(recHtml, /Free-to-Play Game Recommendations/);
+  assert.match(recHtml, /\/games\/rpg/);
+
+  const rpgHtml = await (await fetch(BASE + "/games/rpg")).text();
+  assert.match(rpgHtml, /Best Free RPG Games/);
+  assert.match(rpgHtml, /Play Free/);
+
+  const newsHtml = await (await fetch(BASE + "/news")).text();
+  assert.match(newsHtml, /Latest Gaming News/);
+
+  const rss = await (await fetch(BASE + "/rss.xml")).text();
+  assert.match(rss, /<rss version="2.0"/);
+  assert.match(rss, /<item>/);
+
+  const keyRes = await fetch(BASE + "/7f4a9c2e8b1d4f6a9e3c5b7d2a8f1e4c.txt");
+  assert.equal(keyRes.status, 200);
+  assert.equal((await keyRes.text()).trim(), "7f4a9c2e8b1d4f6a9e3c5b7d2a8f1e4c");
+
+  const sm = await (await fetch(BASE + "/sitemap.xml")).text();
+  assert.match(sm, /\/android/);
+  assert.match(sm, /\/deals/);
+  assert.match(sm, /\/recommendations/);
+  assert.match(sm, /\/games\/rpg/);
+  assert.match(sm, /\/news/);
 });

@@ -1,4 +1,4 @@
-// Live free-game feed: GamerPower + Epic Games Store, merged, cached, with a snapshot fallback.
+// Live free-game feed: GamerPower (PC + Android/iOS) + Epic Games Store, merged, cached, with a snapshot fallback.
 import snapshot from "./data/free-games-snapshot.json";
 
 export interface FreeGame {
@@ -13,19 +13,22 @@ export interface FreeGame {
   endDate: string | null; // ISO or null when no end date is listed
   published: string | null;
   source: "gamerpower" | "epic" | "snapshot";
+  kind?: string; // Game | DLC | Early Access
 }
 
 export interface FreeGamesResult {
   games: FreeGame[];
   upcoming: FreeGame[];
   fetchedAt: string;
-  sources: { gamerpower: boolean; epic: boolean };
+  sources: { gamerpower: boolean; epic: boolean; android?: boolean; ios?: boolean };
   fallback: boolean;
 }
 
 export const GAMERPOWER_URL = "https://www.gamerpower.com/api/giveaways?type=game&sort-by=popularity";
+export const GAMERPOWER_ANDROID_URL = "https://www.gamerpower.com/api/giveaways?platform=android";
+export const GAMERPOWER_IOS_URL = "https://www.gamerpower.com/api/giveaways?platform=ios";
 export const EPIC_URL = "https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=en-US&country=US&allowCountries=US";
-const CACHE_KEY = "https://lootdrop.cache/free-games-v1";
+const CACHE_KEY = "https://lootdrop.cache/free-games-v2";
 const FRESH_SECONDS = 2 * 60 * 60;
 
 const STORE_PATTERNS: [RegExp, string][] = [
@@ -38,7 +41,10 @@ const STORE_PATTERNS: [RegExp, string][] = [
   [/ubisoft|uplay/i, "Ubisoft"],
   [/ea app|origin/i, "EA"],
   [/prime|amazon/i, "Prime Gaming"],
-  [/android|ios|mobile/i, "Mobile"],
+  [/playstation|ps4|ps5|psn/i, "PlayStation"],
+  [/xbox/i, "Xbox"],
+  [/switch|nintendo/i, "Switch"],
+  [/android|ios|mobile|google play|app store/i, "Mobile"],
 ];
 
 export function detectStore(title: string, platforms: string): string {
@@ -49,7 +55,7 @@ export function detectStore(title: string, platforms: string): string {
 
 export function cleanTitle(title: string): string {
   return title
-    .replace(/\s*\((?:IndieGala|Epic Games(?: Store)?|Steam|itch\.?io|GOG|Stove|Mobile|PC|VR|Rift|Quest|PSN|PlayStation|Xbox|Ubisoft|EA|Prime Gaming|Legacy|DRM-Free)\)\s*/gi, " ")
+    .replace(/\s*\((?:IndieGala|Epic Games(?: Store)?|Steam|itch\.?io|GOG|Stove|Mobile|PC|VR|Rift|Quest|PSN|PlayStation|Xbox|Ubisoft|EA|Prime Gaming|Legacy|DRM-Free|Android|iOS)\)\s*/gi, " ")
     .replace(/\s*\((?:[^)]*(?:giveaway|key)[^)]*)\)\s*/gi, " ")
     .replace(/\s+(?:key\s+)?giveaway\s*$/i, "")
     .replace(/\s{2,}/g, " ")
@@ -62,11 +68,12 @@ function toIso(d: string | null | undefined): string | null {
   return Number.isNaN(t) ? null : new Date(t).toISOString();
 }
 
-export function normalizeGamerPower(raw: any[]): FreeGame[] {
+export function normalizeGamerPower(raw: any[], opts: { includeAllTypes?: boolean } = {}): FreeGame[] {
   return raw
-    .filter((g) => g && g.status !== "Expired" && (g.type ?? "Game") === "Game")
+    .filter((g) => g && g.status !== "Expired" && (opts.includeAllTypes || (g.type ?? "Game") === "Game"))
     .map((g) => {
       const platforms = String(g.platforms ?? "PC").split(",").map((p: string) => p.trim()).filter(Boolean);
+      const kind = String(g.type ?? "Game");
       return {
         id: `gp-${g.id}`,
         title: cleanTitle(String(g.title ?? "Untitled")),
@@ -79,6 +86,7 @@ export function normalizeGamerPower(raw: any[]): FreeGame[] {
         endDate: toIso(g.end_date),
         published: toIso(g.published_date),
         source: "gamerpower" as const,
+        kind,
       };
     });
 }
@@ -123,6 +131,7 @@ export function normalizeEpic(json: any, now = Date.now()): { current: FreeGame[
       store: "Epic Games",
       published: null,
       source: "epic" as const,
+      kind: "Game",
     };
     for (const block of promos.promotionalOffers ?? []) {
       for (const o of block.promotionalOffers ?? []) {
@@ -146,11 +155,16 @@ export function normalizeEpic(json: any, now = Date.now()): { current: FreeGame[
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "");
 
 export function mergeGames(gp: FreeGame[], epic: FreeGame[]): FreeGame[] {
-  const out = [...gp];
+  const out: FreeGame[] = [];
+  const seenIds = new Set<string>();
+  for (const g of gp) {
+    if (seenIds.has(g.id)) continue;
+    seenIds.add(g.id);
+    out.push(g);
+  }
   for (const e of epic) {
     const dup = out.find((g) => norm(g.title) === norm(e.title) || norm(g.title).startsWith(norm(e.title)));
     if (dup) {
-      // Prefer Epic's own artwork and direct store link for Epic giveaways.
       if (e.image) dup.image = e.image;
       if (e.url) dup.url = e.url;
       if (!dup.worth && e.worth) dup.worth = e.worth;
@@ -162,13 +176,27 @@ export function mergeGames(gp: FreeGame[], epic: FreeGame[]): FreeGame[] {
   return out;
 }
 
+export type PlatformHub = "android" | "steam" | "epic" | "pc" | "console";
+
+export function filterFreeGamesByHub(games: FreeGame[], hub: PlatformHub): FreeGame[] {
+  return games.filter((g) => {
+    const hay = [g.store, ...g.platforms, g.title].join(" ").toLowerCase();
+    if (hub === "android") return /android|ios|mobile|google play|app store/.test(hay);
+    if (hub === "steam") return /steam/.test(hay);
+    if (hub === "epic") return /epic/.test(hay);
+    if (hub === "console") return /playstation|ps4|ps5|psn|xbox|switch|nintendo/.test(hay);
+    if (hub === "pc") return /pc|steam|epic|gog|indiegala|itch|ubisoft|ea|stove|windows|drm-free/.test(hay);
+    return true;
+  });
+}
+
 async function fetchJson(url: string, timeoutMs = 8000): Promise<any> {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const res = await fetch(url, {
       signal: ctrl.signal,
-      headers: { "User-Agent": "LootDrop/1.0 (+https://lootdrop-gg)", Accept: "application/json" },
+      headers: { "User-Agent": "LootDrop/1.0 (+https://lootdrop.web.id)", Accept: "application/json" },
     });
     if (!res.ok) throw new Error(`${url} -> ${res.status}`);
     return await res.json();
@@ -178,12 +206,24 @@ async function fetchJson(url: string, timeoutMs = 8000): Promise<any> {
 }
 
 export async function fetchLiveFreeGames(now = Date.now()): Promise<FreeGamesResult> {
-  const [gpRes, epicRes] = await Promise.allSettled([fetchJson(GAMERPOWER_URL), fetchJson(EPIC_URL)]);
+  const [gpRes, gpAndRes, gpIosRes, epicRes] = await Promise.allSettled([
+    fetchJson(GAMERPOWER_URL),
+    fetchJson(GAMERPOWER_ANDROID_URL),
+    fetchJson(GAMERPOWER_IOS_URL),
+    fetchJson(EPIC_URL),
+  ]);
   const gpOk = gpRes.status === "fulfilled" && Array.isArray(gpRes.value);
+  const andOk = gpAndRes.status === "fulfilled" && Array.isArray(gpAndRes.value);
+  const iosOk = gpIosRes.status === "fulfilled" && Array.isArray(gpIosRes.value);
   const epicOk = epicRes.status === "fulfilled" && !!epicRes.value?.data;
-  const gp = gpOk ? normalizeGamerPower(gpRes.value) : [];
+
+  const gpMain = gpOk ? normalizeGamerPower(gpRes.value) : [];
+  const gpMobile = [
+    ...(andOk ? normalizeGamerPower(gpAndRes.value, { includeAllTypes: true }) : []),
+    ...(iosOk ? normalizeGamerPower(gpIosRes.value, { includeAllTypes: true }) : []),
+  ];
   const epic = epicOk ? normalizeEpic(epicRes.value, now) : { current: [], upcoming: [] };
-  let games = mergeGames(gp, epic.current);
+  let games = mergeGames([...gpMain, ...gpMobile], epic.current);
   let fallback = false;
   if (games.length === 0) {
     games = normalizeGamerPower(snapshot as any[]).map((g) => ({ ...g, source: "snapshot" as const }));
@@ -193,7 +233,7 @@ export async function fetchLiveFreeGames(now = Date.now()): Promise<FreeGamesRes
     games,
     upcoming: epic.upcoming,
     fetchedAt: new Date(now).toISOString(),
-    sources: { gamerpower: gpOk, epic: epicOk },
+    sources: { gamerpower: gpOk, epic: epicOk, android: andOk, ios: iosOk },
     fallback,
   };
 }

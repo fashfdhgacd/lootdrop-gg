@@ -3,6 +3,7 @@ import { EMOJI_PUZZLES } from "./data/emoji";
 import { TRIVIA } from "./data/trivia";
 import { adSlot, adScripts } from "./config/ads";
 import type { FreeGame, FreeGamesResult } from "./free-games";
+import { GENRES } from "./content-store";
 
 export const SITE = "LootDrop";
 export const SITE_ORIGIN = "https://lootdrop.web.id";
@@ -20,7 +21,7 @@ interface LayoutOpts {
   description: string;
   path: string;
   origin: string;
-  active: "free" | "codes" | "daily" | "";
+  active: "free" | "android" | "deals" | "codes" | "games" | "news" | "daily" | "";
   body: string;
   ld?: unknown[];
   noindex?: boolean;
@@ -47,6 +48,7 @@ ${o.noindex ? '<meta name="robots" content="noindex">' : '<meta name="robots" co
 <meta property="og:url" content="${esc(canonical)}">
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="LootDrop RSS Feed" href="/rss.xml">
 <link rel="stylesheet" href="/assets/app.css">
 ${(o.ld ?? []).map(jsonLd).join("\n")}
 ${adScripts()}
@@ -54,7 +56,7 @@ ${adScripts()}
 <body>
 <header class="top"><div class="wrap top-in">
 <a class="logo" href="/" aria-label="LootDrop home"><span class="logo-mark">L</span><span>Loot<b>Drop</b></span></a>
-<nav class="nav" aria-label="Main">${nav("/", "free", "Free Games")}${nav("/codes", "codes", "Redeem Codes")}${nav("/daily", "daily", "Daily Games")}</nav>
+<nav class="nav" aria-label="Main">${nav("/free-games", "free", "Free Games")}${nav("/android", "android", "Android")}${nav("/deals", "deals", "Deals")}${nav("/codes", "codes", "Codes")}${nav("/recommendations", "games", "Games")}${nav("/news", "news", "News")}${nav("/daily", "daily", "Daily")}</nav>
 <div class="top-right"><span class="live"><i></i>Live feed</span></div>
 </div></header>
 <main class="wrap">
@@ -62,7 +64,7 @@ ${o.body}
 </main>
 <footer><div class="wrap foot">
 <div>© ${new Date().getUTCFullYear()} LootDrop · Free games, redeem codes and daily gamer challenges.<br>Game names and artwork belong to their owners. LootDrop links to official stores only.</div>
-<nav aria-label="Footer"><a href="/free-games">Free Games</a><a href="/codes">Codes</a><a href="/daily">Daily Games</a><a href="/sitemap.xml">Sitemap</a></nav>
+<nav aria-label="Footer"><a href="/free-games">Free Games</a><a href="/android">Android</a><a href="/deals">Deals</a><a href="/codes">Codes</a><a href="/recommendations">Games</a><a href="/news">News</a><a href="/daily">Daily</a><a href="/rss.xml">RSS</a><a href="/sitemap.xml">Sitemap</a></nav>
 </div></footer>
 <script src="/assets/app.js" defer></script>
 </body>
@@ -76,16 +78,16 @@ export function alertsCta(): string {
 </section>`;
 }
 
-function fmtDate(iso: string | null): string {
+export function fmtDate(iso: string | null): string {
   if (!iso) return "";
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 }
 
-function platformTokens(g: FreeGame): string {
+export function platformTokens(g: FreeGame): string {
   return [g.store, ...g.platforms].join(" ").toLowerCase();
 }
 
-function gameCard(g: FreeGame): string {
+export function gameCard(g: FreeGame): string {
   const badges = Array.from(new Set(g.platforms.filter((p) => !/drm-free/i.test(p)))).slice(0, 3);
   const ends = g.endDate
     ? `<span class="ends" data-ends="${esc(g.endDate)}" title="Ends ${esc(fmtDate(g.endDate))}">Ends ${esc(fmtDate(g.endDate))}</span>`
@@ -118,6 +120,14 @@ export function freeGamesPage(data: FreeGamesResult, origin: string, path: strin
 <div class="meta">${data.games.length} free games · Updated ${esc(updated)} UTC${data.fallback ? " · saved list" : ""}</div></div>
 ${data.fallback ? '<div class="notice">Live sources are briefly unavailable, so this is the last saved list. It refreshes automatically.</div>' : ""}
 ${adSlot("top")}
+<div class="hub-pills" aria-label="Platform hubs">
+<a class="hub-pill on" href="/free-games">All Platforms</a>
+<a class="hub-pill" href="/android">Android &amp; Mobile</a>
+<a class="hub-pill" href="/free-games/steam">Steam</a>
+<a class="hub-pill" href="/free-games/epic">Epic Games</a>
+<a class="hub-pill" href="/free-games/pc">PC</a>
+<a class="hub-pill" href="/free-games/console">Console</a>
+</div>
 <div class="filters" role="group" aria-label="Filter by platform">${chips}</div>
 <div class="grid" id="free-grid">${data.games.map(gameCard).join("")}</div>
 <p class="meta hidden" id="filter-empty">No free games on this platform right now.</p>
@@ -146,21 +156,21 @@ ${alertsCta()}`;
   });
 }
 
-function gameTile(g: GameCodes): string {
+export function gameTile(g: GameCodes): string {
   return `<a class="game-tile" href="/codes/${g.slug}"><span class="gicon" style="background:${g.accent}">${esc(g.short)}</span><span><h3>${esc(g.name)}</h3><span class="meta">${esc(g.platform)}</span></span><span class="count"><b>${g.active.length}</b><span>${g.kind === "link" ? "rewards" : "active"}</span></span></a>`;
 }
 
-function checkedLabel(): string {
-  return new Date(LAST_CHECKED).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC", hour12: false }) + " UTC";
+export function checkedLabel(iso: string = LAST_CHECKED): string {
+  return new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC", hour12: false }) + " UTC";
 }
 
-export function codesIndex(origin: string): string {
-  const total = GAMES.reduce((n, g) => n + g.active.length, 0);
+export function codesIndex(origin: string, games: GameCodes[] = GAMES, checkedAt: string = LAST_CHECKED): string {
+  const total = games.reduce((n, g) => n + g.active.length, 0);
   const body = `
 <div class="page-head"><div><h1>Redeem Codes</h1><p class="sub">Active codes and free reward links for popular games, with one-tap copy. Codes are collected from public community trackers and labelled honestly.</p></div>
-<div class="meta">${total} active · Last checked ${esc(checkedLabel())}</div></div>
+<div class="meta">${total} active · Last checked ${esc(checkedLabel(checkedAt))}</div></div>
 ${adSlot("top")}
-<div class="code-grid">${GAMES.map(gameTile).join("")}</div>
+<div class="code-grid">${games.map(gameTile).join("")}</div>
 <section class="section"><div class="side-box"><h2>How we label codes</h2><p><span class="tag community">Community-listed</span> means public code trackers listed the code as working on the date shown. LootDrop does not redeem codes itself, so a code can still fail if it expired, was already used, or is region-locked. We never publish made-up codes.</p></div></section>
 ${alertsCta()}`;
   return layout({
@@ -185,18 +195,18 @@ function codeRow(e: CodeEntry, kind: "code" | "link", expired = false): string {
 </tr>`;
 }
 
-export function codesGamePage(g: GameCodes, origin: string): string {
+export function codesGamePage(g: GameCodes, origin: string, allGames: GameCodes[] = GAMES, checkedAt: string = LAST_CHECKED): string {
   const path = `/codes/${g.slug}`;
   const noun = g.kind === "link" ? "reward links" : "codes";
   const faq = [
-    { q: `How many ${g.name} ${noun} are active?`, a: `${g.active.length} ${g.name} ${noun} were listed as active by community trackers when we last checked on ${checkedLabel()}.` },
+    { q: `How many ${g.name} ${noun} are active?`, a: `${g.active.length} ${g.name} ${noun} were listed as active by community trackers when we last checked on ${checkedLabel(checkedAt)}.` },
     { q: `Why is my ${g.name} code not working?`, a: "Usually the code expired, was already redeemed on your account, is limited to another region, or was typed differently. Copying the code avoids typos." },
   ];
-  const others = GAMES.filter((x) => x.slug !== g.slug).slice(0, 4);
+  const others = allGames.filter((x) => x.slug !== g.slug).slice(0, 4);
   const body = `
 <div class="crumb"><a href="/codes">Redeem Codes</a> › ${esc(g.name)}</div>
 <div class="game-hero"><span class="gicon" style="background:${g.accent}">${esc(g.short)}</span><div><h1>${esc(g.name)} ${g.kind === "link" ? "Free Rewards" : "Codes"}</h1><p class="sub">${esc(g.blurb)}</p></div></div>
-<div class="status-line"><span><b>${g.active.length}</b> active ${noun}</span><span>·</span><span>Last checked ${esc(checkedLabel())}</span><span>·</span><span class="tag community">Community-listed</span></div>
+<div class="status-line"><span><b>${g.active.length}</b> active ${noun}</span><span>·</span><span>Last checked ${esc(checkedLabel(checkedAt))}</span><span>·</span><span class="tag community">Community-listed</span></div>
 ${adSlot("top")}
 <div class="two-col">
 <div>
@@ -216,7 +226,7 @@ ${adSlot("infeed")}
 ${alertsCta()}`;
   return layout({
     title: `${g.name} ${g.kind === "link" ? "Free Rewards & Claim Links" : "Codes"} (December 2026) — ${g.active.length} Active | LootDrop`,
-    description: `${g.active.length} active ${g.name} ${noun} with one-tap copy, expired list and how to redeem. Last checked ${checkedLabel()}.`,
+    description: `${g.active.length} active ${g.name} ${noun} with one-tap copy, expired list and how to redeem. Last checked ${checkedLabel(checkedAt)}.`,
     path,
     origin,
     active: "codes",
@@ -235,7 +245,7 @@ ${alertsCta()}`;
   });
 }
 
-function dailyCards(): string {
+export function dailyCards(): string {
   return `<div class="daily-grid">
 <a class="daily-card" href="/daily/emoji"><span class="ico">🎮</span><h3>Emoji Game Guesser</h3><p>Guess the video game from emoji clues. New puzzle every day at 00:00 UTC, plus unlimited practice.</p><span class="go">Play today's puzzle →</span></a>
 <a class="daily-card" href="/daily/reaction"><span class="ico">⚡</span><h3>Pro Reaction Speed Test</h3><p>Five rounds of red-to-green reaction timing. Get your average in ms and your pro rank.</p><span class="go">Test your reflexes →</span></a>
@@ -359,10 +369,28 @@ export function notFound(origin: string): string {
 }
 
 export function sitemap(origin: string): string {
-  const paths = ["/", "/free-games", "/codes", ...GAMES.map((g) => `/codes/${g.slug}`), "/daily", "/daily/emoji", "/daily/reaction", "/daily/trivia"];
+  const paths = [
+    "/",
+    "/free-games",
+    "/android",
+    "/free-games/steam",
+    "/free-games/epic",
+    "/free-games/pc",
+    "/free-games/console",
+    "/deals",
+    "/recommendations",
+    ...GENRES.map((g) => `/games/${g.slug}`),
+    "/codes",
+    ...GAMES.map((g) => `/codes/${g.slug}`),
+    "/news",
+    "/daily",
+    "/daily/emoji",
+    "/daily/reaction",
+    "/daily/trivia",
+  ];
   const today = new Date().toISOString().slice(0, 10);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths
-    .map((p) => `  <url><loc>${origin}${p}</loc><lastmod>${today}</lastmod><changefreq>${p.startsWith("/daily") ? "daily" : "hourly"}</changefreq><priority>${p === "/" ? "1.0" : "0.8"}</priority></url>`)
+    .map((p) => `  <url><loc>${origin}${p}</loc><lastmod>${today}</lastmod><changefreq>${p.startsWith("/daily") ? "daily" : "hourly"}</changefreq><priority>${p === "/" ? "1.0" : ["/free-games", "/android", "/deals", "/codes", "/recommendations", "/news"].includes(p) ? "0.9" : "0.8"}</priority></url>`)
     .join("\n")}\n</urlset>\n`;
 }
 

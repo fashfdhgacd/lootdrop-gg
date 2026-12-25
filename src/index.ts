@@ -1,5 +1,14 @@
-import { getFreeGames } from "./free-games";
-import { getGame } from "./data/codes";
+import { getFreeGames, type PlatformHub } from "./free-games";
+import {
+  INDEXNOW_KEY,
+  getGenreDef,
+  getCachedFreeGames,
+  getCachedDeals,
+  getCachedRecommendations,
+  getCachedCodes,
+  getCachedNews,
+  refreshAllContent,
+} from "./content-store";
 import { ADS_TXT } from "./config/ads";
 import { CSS } from "./styles";
 import { CLIENT_JS } from "./client";
@@ -7,6 +16,9 @@ import {
   freeGamesPage, codesIndex, codesGamePage, dailyIndex, emojiPage, reactionPage, triviaPage,
   notFound, sitemap, robots, FAVICON, SITE_ORIGIN,
 } from "./pages";
+import {
+  homePage, platformHubPage, dealsPage, recommendationsPage, genrePage, newsPage, rssFeed,
+} from "./pages-extra";
 import { handleTrack, pruneOldEvents, type StatsEnv } from "./stats";
 import { handlePemilik } from "./pemilik";
 
@@ -32,12 +44,13 @@ function asset(body: string, type: string): Response {
   return new Response(body, { headers: { "Content-Type": type, "Cache-Control": "public, max-age=3600" } });
 }
 
+const FREE_HUBS = new Set<PlatformHub>(["steam", "epic", "pc", "console"]);
+
 export async function handle(request: Request, env: Env = {}, ctx?: Ctx): Promise<Response> {
   const url = new URL(request.url);
   if (url.hostname === "www.lootdrop.web.id") {
     return Response.redirect(SITE_ORIGIN + url.pathname + url.search, 301);
   }
-  // Canonical host for SEO tags, sitemap and robots, whichever host served the request.
   const origin = SITE_ORIGIN;
   let path = url.pathname.replace(/\/+$/, "") || "/";
 
@@ -56,18 +69,56 @@ export async function handle(request: Request, env: Env = {}, ctx?: Ctx): Promis
   if (path === "/favicon.svg" || path === "/favicon.ico") return asset(FAVICON, "image/svg+xml");
   if (path === "/robots.txt") return asset(robots(origin), "text/plain; charset=utf-8");
   if (path === "/ads.txt") return asset(ADS_TXT, "text/plain; charset=utf-8");
+  if (path === `/${INDEXNOW_KEY}.txt`) return asset(INDEXNOW_KEY, "text/plain; charset=utf-8");
   if (path === "/sitemap.xml") return new Response(sitemap(origin), { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
+  if (path === "/rss.xml") {
+    const [fg, deals, codes] = await Promise.all([getCachedFreeGames(env), getCachedDeals(env), getCachedCodes(env)]);
+    return new Response(rssFeed(fg, deals, codes, origin), { headers: { "Content-Type": "application/rss+xml; charset=utf-8", "Cache-Control": "public, max-age=1800" } });
+  }
 
   if (path === "/api/free-games") {
-    const data = await getFreeGames({ force: url.searchParams.get("refresh") === "1" });
+    const data = url.searchParams.get("refresh") === "1" ? await getFreeGames({ force: true }) : await getCachedFreeGames(env);
     return new Response(JSON.stringify(data), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=300" } });
   }
 
-  if (path === "/" || path === "/free-games") return html(freeGamesPage(await getFreeGames(), origin, path));
-  if (path === "/codes") return html(codesIndex(origin), 200, "public, max-age=1800");
+  if (path === "/") {
+    const [fg, deals, recs, codes, news] = await Promise.all([
+      getCachedFreeGames(env),
+      getCachedDeals(env),
+      getCachedRecommendations(env),
+      getCachedCodes(env),
+      getCachedNews(env),
+    ]);
+    return html(homePage(fg, deals, recs, codes, news, origin));
+  }
+  if (path === "/free-games") return html(freeGamesPage(await getCachedFreeGames(env), origin, path));
+  if (path === "/android") {
+    const [fg, codes, news] = await Promise.all([getCachedFreeGames(env), getCachedCodes(env), getCachedNews(env)]);
+    return html(platformHubPage("android", fg, origin, { codes, news }));
+  }
+  if (path.startsWith("/free-games/")) {
+    const hub = path.slice("/free-games/".length) as PlatformHub;
+    if (FREE_HUBS.has(hub)) {
+      const [fg, deals] = await Promise.all([getCachedFreeGames(env), hub === "steam" || hub === "pc" ? getCachedDeals(env) : Promise.resolve(undefined)]);
+      return html(platformHubPage(hub, fg, origin, { deals }));
+    }
+  }
+  if (path === "/deals") return html(dealsPage(await getCachedDeals(env), origin));
+  if (path === "/recommendations") return html(recommendationsPage(await getCachedRecommendations(env), origin), 200, "public, max-age=1800");
+  if (path.startsWith("/games/")) {
+    const genre = getGenreDef(path.slice("/games/".length));
+    if (genre) return html(genrePage(genre, await getCachedRecommendations(env), origin), 200, "public, max-age=1800");
+  }
+  if (path === "/news") return html(newsPage(await getCachedNews(env), origin));
+  if (path === "/codes") {
+    const codes = await getCachedCodes(env);
+    return html(codesIndex(origin, codes.games, codes.fetchedAt), 200, "public, max-age=1800");
+  }
   if (path.startsWith("/codes/")) {
-    const game = getGame(path.slice("/codes/".length));
-    if (game) return html(codesGamePage(game, origin), 200, "public, max-age=1800");
+    const slug = path.slice("/codes/".length);
+    const codes = await getCachedCodes(env);
+    const game = codes.games.find((g) => g.slug === slug);
+    if (game) return html(codesGamePage(game, origin, codes.games, codes.fetchedAt), 200, "public, max-age=1800");
   }
   if (path === "/daily") return html(dailyIndex(origin), 200, "public, max-age=1800");
   if (path === "/daily/emoji") return html(emojiPage(origin), 200, "public, max-age=1800");
@@ -79,9 +130,9 @@ export async function handle(request: Request, env: Env = {}, ctx?: Ctx): Promis
 
 export default {
   fetch: (request: Request, env: Env, ctx: Ctx) => handle(request, env, ctx),
-  // Cron: refresh the free-games cache every 2 hours, then prune old analytics rows in D1.
+  // Cron (every 2 hours): refresh all 5 automated feeds in D1 content_cache, ping IndexNow on changes, prune old analytics.
   async scheduled(_event: unknown, env: Env, ctx: Ctx) {
-    ctx.waitUntil(getFreeGames({ force: true }));
+    ctx.waitUntil(refreshAllContent(env).catch(() => {}));
     ctx.waitUntil(pruneOldEvents(env).catch(() => {}));
   },
 };
