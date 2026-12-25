@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 1,
+  "runs": 2,
   "posts": [
     {
       "at": "2026-12-25T14:22:40.485Z",
@@ -20,6 +20,26 @@
         "gp-3877",
         "gp-3293",
         "gp-3908"
+      ]
+    },
+    {
+      "at": "2026-12-25T20:34:27.655Z",
+      "theme": "deals",
+      "url": "https://telegra.ph/Best-Steam--PC-Game-Deals-Today--December-25-2026-12-25",
+      "title": "Best Steam & PC Game Deals Today – December 25, 2026",
+      "keys": [
+        "/deal/suicide-squad-kill-the-justice-league-315210",
+        "/deal/sea-of-stars-sunset-edition-1244090",
+        "/deal/the-incredible-adventures-of-van-helsing-anthology-75825",
+        "/deal/f-i-s-h-1572270",
+        "/deal/lego-star-wars-the-skywalker-saga-galactic-edition-785847",
+        "/deal/middle-earth-the-shadow-bundle-648168",
+        "/deal/dying-light-2-stay-human-digital-extras-edition-1150220",
+        "/deal/disco-elysium-the-final-cut-632470",
+        "/deal/deus-ex-human-revolution-directors-cut-238010",
+        "/deal/shadow-tactics-blades-of-the-shogun-418240",
+        "/deal/aces-and-adventures-1815570",
+        "/deal/divinity-original-sin-enhanced-edition-373420"
       ]
     }
   ]
