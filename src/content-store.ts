@@ -1038,7 +1038,7 @@ export interface TwitchDropsResult {
 }
 
 const TWITCH_DROPS_URL = "https://api.ttv-alerts.com/drops/campaigns";
-
+const TWITCH_DROPS_SNAPSHOT_URL = "https://raw.githubusercontent.com/SunkwiBOT/twitch-drops-api/main/drops.json";
 function httpsUrl(u: unknown): string {
   const s = String(u ?? "").trim();
   return /^https:\/\//i.test(s) ? s : "";
@@ -1050,7 +1050,9 @@ export function normalizeTwitchCampaigns(json: any, now = Date.now()): TwitchDro
   const seenIds = new Set<string>();
   const seenKeys = new Set<string>();
   for (const c of list) {
-    if (!c || String(c.status || "").toUpperCase() !== "ACTIVE") continue;
+    const status = String(c?.status || "").toUpperCase();
+    const startedUpcoming = status === "UPCOMING" && Number.isFinite(Date.parse(c?.startAt)) && Date.parse(c.startAt) <= now;
+    if (!c || (status !== "ACTIVE" && !startedUpcoming)) continue;
     const end = Date.parse(c.endAt);
     if (Number.isFinite(end) && end <= now) continue;
     const start = Date.parse(c.startAt);
@@ -1110,7 +1112,15 @@ export function normalizeTwitchCampaigns(json: any, now = Date.now()): TwitchDro
 export async function fetchLiveTwitchDrops(): Promise<TwitchDropsResult> {
   const fetchedAt = new Date().toISOString();
   try {
-    const raw = await fetchJson(TWITCH_DROPS_URL, 12000);
+    let raw: any;
+    try {
+      raw = await fetchJson(TWITCH_DROPS_URL, 12000);
+      if (!Array.isArray(raw?.campaigns)) throw new Error("bad payload");
+    } catch {
+      // Anonymous API limit is 1 request / 15 min per IP, and Cloudflare egress IPs are shared,
+      // so fall back to the same dataset's GitHub snapshot (same flat format, refreshed ~every 15 min).
+      raw = await fetchJson(TWITCH_DROPS_SNAPSHOT_URL, 15000);
+    }
     const campaigns = normalizeTwitchCampaigns(raw);
     return {
       campaigns,
