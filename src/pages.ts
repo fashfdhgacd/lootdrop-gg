@@ -3,7 +3,7 @@ import { EMOJI_PUZZLES } from "./data/emoji";
 import { TRIVIA } from "./data/trivia";
 import { adSlot, adScripts } from "./config/ads";
 import type { FreeGame, FreeGamesResult } from "./free-games";
-import { GENRES } from "./content-store";
+import { GENRES, getActiveFilterHubs, isCuratedDeal, type DealItem, type RecommendedGame } from "./content-store";
 
 export const SITE = "LootDrop";
 export const SITE_ORIGIN = "https://lootdrop.web.id";
@@ -78,7 +78,7 @@ interface LayoutOpts {
   description: string;
   path: string;
   origin: string;
-  active: "free" | "android" | "deals" | "codes" | "games" | "news" | "daily" | "";
+  active: "free" | "android" | "deals" | "drops" | "codes" | "games" | "videos" | "news" | "daily" | "";
   body: string;
   ld?: unknown[];
   noindex?: boolean;
@@ -96,7 +96,7 @@ export function layout(o: LayoutOpts): string {
 <title>${esc(o.title)}</title>
 <meta name="description" content="${esc(o.description)}">
 <link rel="canonical" href="${esc(canonical)}">
-${o.noindex ? '<meta name="robots" content="noindex">' : '<meta name="robots" content="index,follow,max-image-preview:large">'}
+${o.noindex ? '<meta name="robots" content="noindex, follow">' : '<meta name="robots" content="index,follow,max-image-preview:large">'}
 <meta name="theme-color" content="#0d1117">
 <meta name="monetag" content="75c70af7d84f312a85eb1d63fa85e34d">
 <meta property="og:site_name" content="LootDrop">
@@ -114,7 +114,7 @@ ${adScripts()}
 <body>
 <header class="top"><div class="wrap top-in">
 <a class="logo" href="/" aria-label="LootDrop home"><span class="logo-mark">L</span><span>Loot<b>Drop</b></span><span class="logo-live" title="Live feed" aria-hidden="true"></span></a>
-<nav class="nav" aria-label="Main">${nav("/free-games", "free", "Free Games")}${nav("/android", "android", "Android")}${nav("/deals", "deals", "Deals")}${nav("/codes", "codes", "Codes")}${nav("/recommendations", "games", "Games")}${nav("/news", "news", "News")}${nav("/daily", "daily", "Daily")}</nav>
+<nav class="nav" aria-label="Main">${nav("/free-games", "free", "Free Games")}${nav("/android", "android", "Android")}${nav("/deals", "deals", "Deals")}${nav("/drops", "drops", "Drops")}${nav("/codes", "codes", "Codes")}${nav("/recommendations", "games", "Games")}${nav("/videos", "videos", "Videos")}${nav("/daily", "daily", "Daily")}</nav>
 <div class="top-right"><span class="live"><i></i>Live feed</span></div>
 </div></header>
 <main class="wrap">
@@ -122,7 +122,7 @@ ${o.body}
 </main>
 <footer><div class="wrap foot">
 <div>© ${new Date().getUTCFullYear()} LootDrop · Free games, redeem codes and daily gamer challenges.<br>Game names and artwork belong to their owners. LootDrop links to official stores only.</div>
-<nav aria-label="Footer"><a href="/free-games">Free Games</a><a href="/android">Android</a><a href="/deals">Deals</a><a href="/codes">Codes</a><a href="/recommendations">Games</a><a href="/news">News</a><a href="/daily">Daily</a><a href="/rss.xml">RSS</a><a href="/sitemap.xml">Sitemap</a></nav>
+<nav aria-label="Footer"><a href="/free-games">Free Games</a><a href="/free-games/epic-next">Epic Countdown</a><a href="/free-games/epic-archive">Epic Archive</a><a href="/android">Android</a><a href="/deals">Deals</a><a href="/steam-sale-countdown">Steam Sale</a><a href="/drops">Drops</a><a href="/codes">Codes</a><a href="/recommendations">Games</a><a href="/games/browser">Browser Games</a><a href="/games/low-spec-pc">Low-Spec PC</a><a href="/trending-free">Trending Steam</a><a href="/videos">Videos</a><a href="/news">News</a><a href="/daily">Daily</a><a href="/rss.xml">RSS</a><a href="/sitemap.xml">Sitemap</a></nav>
 </div></footer>
 <script src="/assets/app.js" defer></script>
 </body>
@@ -426,29 +426,39 @@ export function notFound(origin: string): string {
   });
 }
 
-export function sitemap(origin: string): string {
-  const paths = [
+export function sitemap(origin: string, dynamic?: { deals?: DealItem[]; recs?: RecommendedGame[] }): string {
+  const activeFilterHubs = dynamic?.recs?.length ? getActiveFilterHubs(dynamic.recs).map((x) => `/games/${x.hub.slug}`) : [];
+  const curatedDealPaths = (dynamic?.deals || []).filter(isCuratedDeal).map((d) => `/deal/${d.slug}`);
+  const paths = Array.from(new Set([
     "/",
     "/free-games",
+    "/free-games/epic-next",
+    "/free-games/epic-archive",
     "/android",
     "/free-games/steam",
     "/free-games/epic",
     "/free-games/pc",
     "/free-games/console",
     "/deals",
+    "/steam-sale-countdown",
+    "/drops",
+    "/videos",
+    "/trending-free",
     "/recommendations",
     ...GENRES.map((g) => `/games/${g.slug}`),
+    ...activeFilterHubs,
     "/codes",
     ...GAMES.map((g) => `/codes/${g.slug}`),
-    "/news",
     "/daily",
     "/daily/emoji",
     "/daily/reaction",
     "/daily/trivia",
-  ];
+    ...curatedDealPaths,
+  ]));
   const today = new Date().toISOString().slice(0, 10);
+  const highPriority = new Set(["/free-games", "/free-games/epic-next", "/android", "/deals", "/drops", "/videos", "/trending-free", "/steam-sale-countdown", "/codes", "/recommendations"]);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths
-    .map((p) => `  <url><loc>${origin}${p}</loc><lastmod>${today}</lastmod><changefreq>${p.startsWith("/daily") ? "daily" : "hourly"}</changefreq><priority>${p === "/" ? "1.0" : ["/free-games", "/android", "/deals", "/codes", "/recommendations", "/news"].includes(p) ? "0.9" : "0.8"}</priority></url>`)
+    .map((p) => `  <url><loc>${origin}${p}</loc><lastmod>${today}</lastmod><changefreq>${p.startsWith("/daily") ? "daily" : p.startsWith("/deal/") ? "daily" : "hourly"}</changefreq><priority>${p === "/" ? "1.0" : highPriority.has(p) ? "0.9" : p.startsWith("/deal/") ? "0.7" : "0.8"}</priority></url>`)
     .join("\n")}\n</urlset>\n`;
 }
 

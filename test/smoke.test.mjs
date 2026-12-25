@@ -170,5 +170,53 @@ test("new automated hubs: /android, /deals, /recommendations, /games/rpg, /news,
   assert.match(sm, /\/deals/);
   assert.match(sm, /\/recommendations/);
   assert.match(sm, /\/games\/rpg/);
-  assert.match(sm, /\/news/);
+  assert.doesNotMatch(sm, /<loc>[^<]*\/news<\/loc>/);
+  assert.match(newsHtml, /<meta name="robots" content="noindex, follow">/);
+});
+
+test("phase 2 automated SEO hubs: /drops, /videos, /trending-free, /steam-sale-countdown, epic-next, epic-archive, /deal/:slug, /games/browser", async () => {
+  const [dropsHtml, videosHtml, trendHtml, saleHtml, epicNextHtml, epicArchHtml, browserHtml, lowSpecHtml, sm] = await Promise.all([
+    fetch(BASE + "/drops").then((r) => { assert.equal(r.status, 200); return r.text(); }),
+    fetch(BASE + "/videos").then((r) => { assert.equal(r.status, 200); return r.text(); }),
+    fetch(BASE + "/trending-free").then((r) => { assert.equal(r.status, 200); return r.text(); }),
+    fetch(BASE + "/steam-sale-countdown").then((r) => { assert.equal(r.status, 200); return r.text(); }),
+    fetch(BASE + "/free-games/epic-next").then((r) => { assert.equal(r.status, 200); return r.text(); }),
+    fetch(BASE + "/free-games/epic-archive").then((r) => { assert.equal(r.status, 200); return r.text(); }),
+    fetch(BASE + "/games/browser").then((r) => { assert.equal(r.status, 200); return r.text(); }),
+    fetch(BASE + "/games/low-spec-pc").then((r) => { assert.equal(r.status, 200); return r.text(); }),
+    fetch(BASE + "/sitemap.xml").then((r) => { assert.equal(r.status, 200); return r.text(); }),
+  ]);
+
+  assert.match(dropsHtml, /Free In-Game Loot/);
+  assert.match(dropsHtml, /monetag/);
+  assert.match(videosHtml, /Official Gaming Trailers/);
+  assert.match(videosHtml, /data-yt-play=/);
+  assert.doesNotMatch(videosHtml, /<iframe/i); // zero heavy iframes on initial load
+  assert.match(trendHtml, /Most Played Free Steam Games/);
+  assert.match(saleHtml, /Next Steam Sale Countdown/);
+  assert.match(saleHtml, /data-countdown-iso=/);
+  assert.match(epicNextHtml, /Next Epic Games Free Game/);
+  assert.match(epicNextHtml, /data-countdown-iso="next-epic-thursday"/);
+  assert.match(epicArchHtml, /All Epic Games Free Games Archive/);
+  assert.match(browserHtml, /Free Browser Games/);
+  assert.match(lowSpecHtml, /Low-Spec PC Games/);
+
+  // Sitemap has new hubs + curated /deal/:slug pages and excludes /news
+  assert.match(sm, /\/drops<\/loc>/);
+  assert.match(sm, /\/videos<\/loc>/);
+  assert.match(sm, /\/trending-free<\/loc>/);
+  assert.match(sm, /\/steam-sale-countdown<\/loc>/);
+  assert.match(sm, /\/free-games\/epic-next<\/loc>/);
+  assert.match(sm, /\/free-games\/epic-archive<\/loc>/);
+  assert.match(sm, /\/games\/browser<\/loc>/);
+  assert.match(sm, /\/games\/low-spec-pc<\/loc>/);
+  const dealMatch = sm.match(/<loc>https:\/\/lootdrop\.web\.id(\/deal\/[^<]+)<\/loc>/);
+  assert.ok(dealMatch, "sitemap must include curated /deal/:slug URLs");
+
+  const dealRes = await fetch(BASE + dealMatch[1]);
+  assert.equal(dealRes.status, 200);
+  const dealHtml = await dealRes.text();
+  assert.match(dealHtml, /Price Comparison/);
+  assert.match(dealHtml, /"@type":"Product"/);
+  assert.match(dealHtml, /"@type":"Offer"/);
 });

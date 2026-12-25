@@ -1,7 +1,7 @@
 // Owner analytics for LootDrop, stored in Cloudflare D1 (binding DB).
 // Cost: one D1 row INSERT per tracked event. No KV writes, no Durable Objects.
 import { filterFreeGamesByHub } from "./free-games";
-import { getCachedFreeGames, getCachedDeals, getCachedRecommendations, getCachedCodes, getCachedNews, getIndexNowMeta } from "./content-store";
+import { getCachedFreeGames, getCachedDeals, getCachedRecommendations, getCachedCodes, getCachedNews, getCachedEpicArchive, getCachedTrendingSteam, getCachedLootDrops, getCachedVideos, getIndexNowMeta, isCuratedDeal } from "./content-store";
 import { GAMES, LAST_CHECKED } from "./data/codes";
 
 export interface StatsEnv {
@@ -212,12 +212,16 @@ export async function buildStats(env: StatsEnv, now = Date.now()): Promise<Row> 
   }
   if (!chart.length) for (let i = 0; i < 14; i++) chart.push({ day: shiftDay(from14, i), views: 0, uniques: 0 });
 
-  const [fg, deals, recs, codes, news, idxMeta] = await Promise.all([
+  const [fg, deals, recs, codes, news, epicArch, trending, drops, videos, idxMeta] = await Promise.all([
     getCachedFreeGames(env).catch(() => ({ games: [], upcoming: [], fetchedAt: "", sources: { gamerpower: false, epic: false }, fallback: true })),
     getCachedDeals(env).catch(() => ({ deals: [], fetchedAt: "", fallback: true })),
     getCachedRecommendations(env).catch(() => ({ games: [], fetchedAt: "", fallback: true })),
     getCachedCodes(env).catch(() => ({ games: GAMES, fetchedAt: LAST_CHECKED, liveUpdatedSlugs: [], fallback: true })),
     getCachedNews(env).catch(() => ({ items: [], fetchedAt: "", sources: [], fallback: true })),
+    getCachedEpicArchive(env).catch(() => ({ items: [], fetchedAt: "" })),
+    getCachedTrendingSteam(env).catch(() => ({ games: [], fetchedAt: "", fallback: true })),
+    getCachedLootDrops(env).catch(() => ({ items: [], fetchedAt: "", fallback: true })),
+    getCachedVideos(env).catch(() => ({ items: [], channels: [], fetchedAt: "", fallback: true })),
     getIndexNowMeta(env).catch(() => ({ lastPingAt: null, lastPingCount: 0, lastPingStatus: null, knownIds: [] })),
   ]);
   const freeGames = { count: fg.games.length, upcoming: fg.upcoming.length, fetchedAt: fg.fetchedAt, fallback: fg.fallback };
@@ -246,8 +250,13 @@ export async function buildStats(env: StatsEnv, now = Date.now()): Promise<Row> 
       fallback: freeGames.fallback,
       androidGames,
       deals: deals.deals.length,
+      curatedDeals: deals.deals.filter(isCuratedDeal).length,
       recommendations: recs.games.length,
       news: news.items.length,
+      epicArchive: epicArch.items.length,
+      trendingSteam: trending.games.length,
+      lootDrops: drops.items.length,
+      videos: videos.items.length,
       codeGames: codes.games.length,
       activeCodes,
       codesChecked: codes.fetchedAt || LAST_CHECKED,

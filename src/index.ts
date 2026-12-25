@@ -7,6 +7,10 @@ import {
   getCachedRecommendations,
   getCachedCodes,
   getCachedNews,
+  getCachedEpicArchive,
+  getCachedTrendingSteam,
+  getCachedLootDrops,
+  getCachedVideos,
   refreshAllContent,
 } from "./content-store";
 import { ADS_TXT } from "./config/ads";
@@ -19,6 +23,9 @@ import {
 import {
   homePage, platformHubPage, dealsPage, recommendationsPage, genrePage, newsPage, rssFeed,
 } from "./pages-extra";
+import {
+  dealDetailPage, epicNextPage, epicArchivePage, trendingFreePage, steamSaleCountdownPage, dropsPage, videosPage,
+} from "./pages-phase2";
 import { handleTrack, pruneOldEvents, type StatsEnv } from "./stats";
 import { handlePemilik } from "./pemilik";
 
@@ -79,7 +86,10 @@ export async function handle(request: Request, env: Env = {}, ctx?: Ctx): Promis
   if (path === "/ads.txt") return asset(ADS_TXT, "text/plain; charset=utf-8");
   if (path === "/sw.js") return asset(MONETAG_SW, "application/javascript; charset=utf-8");
   if (path === `/${INDEXNOW_KEY}.txt`) return asset(INDEXNOW_KEY, "text/plain; charset=utf-8");
-  if (path === "/sitemap.xml") return new Response(sitemap(origin), { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
+  if (path === "/sitemap.xml") {
+    const [deals, recs] = await Promise.all([getCachedDeals(env), getCachedRecommendations(env)]);
+    return new Response(sitemap(origin, { deals: deals.deals, recs: recs.games }), { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
+  }
   if (path === "/rss.xml") {
     const [fg, deals, codes] = await Promise.all([getCachedFreeGames(env), getCachedDeals(env), getCachedCodes(env)]);
     return new Response(rssFeed(fg, deals, codes, origin), { headers: { "Content-Type": "application/rss+xml; charset=utf-8", "Cache-Control": "public, max-age=1800" } });
@@ -105,6 +115,14 @@ export async function handle(request: Request, env: Env = {}, ctx?: Ctx): Promis
     const [fg, codes, news] = await Promise.all([getCachedFreeGames(env), getCachedCodes(env), getCachedNews(env)]);
     return html(platformHubPage("android", fg, origin, { codes, news }));
   }
+  if (path === "/free-games/epic-next") {
+    const [fg, archive] = await Promise.all([getCachedFreeGames(env), getCachedEpicArchive(env)]);
+    return html(epicNextPage(fg, archive, origin));
+  }
+  if (path === "/free-games/epic-archive") {
+    const [archive, fg] = await Promise.all([getCachedEpicArchive(env), getCachedFreeGames(env)]);
+    return html(epicArchivePage(archive, fg, origin), 200, "public, max-age=900");
+  }
   if (path.startsWith("/free-games/")) {
     const hub = path.slice("/free-games/".length) as PlatformHub;
     if (FREE_HUBS.has(hub)) {
@@ -113,6 +131,21 @@ export async function handle(request: Request, env: Env = {}, ctx?: Ctx): Promis
     }
   }
   if (path === "/deals") return html(dealsPage(await getCachedDeals(env), origin));
+  if (path.startsWith("/deal/")) {
+    const slug = path.slice("/deal/".length);
+    const deals = await getCachedDeals(env);
+    const deal = deals.deals.find((d) => d.slug === slug);
+    if (deal) return html(dealDetailPage(deal, deals.deals, origin), 200, "public, max-age=900");
+  }
+  if (path === "/trending-free") {
+    const [trending, deals] = await Promise.all([getCachedTrendingSteam(env), getCachedDeals(env)]);
+    return html(trendingFreePage(trending, deals, origin));
+  }
+  if (path === "/steam-sale-countdown") {
+    return html(steamSaleCountdownPage(await getCachedDeals(env), origin), 200, "public, max-age=900");
+  }
+  if (path === "/drops") return html(dropsPage(await getCachedLootDrops(env), origin));
+  if (path === "/videos") return html(videosPage(await getCachedVideos(env), origin));
   if (path === "/recommendations") return html(recommendationsPage(await getCachedRecommendations(env), origin), 200, "public, max-age=1800");
   if (path.startsWith("/games/")) {
     const genre = getGenreDef(path.slice("/games/".length));

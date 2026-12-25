@@ -4,6 +4,7 @@ import { adSlot } from "./config/ads";
 import { filterFreeGamesByHub, type FreeGamesResult, type PlatformHub } from "./free-games";
 import {
   GENRES,
+  getActiveFilterHubs,
   type DealItem,
   type DealsResult,
   type GenreDef,
@@ -21,17 +22,22 @@ function utcStamp(iso: string): string {
   }) + " UTC";
 }
 
-function dealCard(d: DealItem): string {
+export function dealCard(d: DealItem): string {
   const score = d.steamRatingPercent
     ? `<span class="rating-pill">★ ${d.steamRatingPercent}% ${esc(d.steamRatingText || "Steam")}</span>`
     : d.metacriticScore
       ? `<span class="rating-pill">MC ${d.metacriticScore}</span>`
       : "";
+  const detailHref = d.slug ? `/deal/${esc(d.slug)}` : esc(d.dealUrl);
+  const titleHtml = d.slug
+    ? `<a class="card-title-link" href="${detailHref}">${esc(displayTitle(d.title))}</a>`
+    : esc(displayTitle(d.title));
+  const thumbInner = `${imgTag(d.thumb, `${displayTitle(d.title)} deal`, 'loading="lazy" decoding="async" width="460" height="215"', d.thumbFallback || "")}<span class="off-deal">-${d.savingsPct}%</span>`;
   return `<article class="card" data-group="${esc(d.storeName.toLowerCase())}">` +
-    `<div class="thumb">${imgTag(d.thumb, `${displayTitle(d.title)} deal`, 'loading="lazy" decoding="async" width="460" height="215"', d.thumbFallback || "")}<span class="off-deal">-${d.savingsPct}%</span></div>` +
+    `<div class="thumb">${d.slug ? `<a href="${detailHref}" aria-label="${esc(displayTitle(d.title))} deal details">${thumbInner}</a>` : thumbInner}</div>` +
     `<div class="card-body">` +
-    `<div class="store-line"><span class="store-name">${esc(d.storeName)}</span></div>` +
-    `<h3>${esc(displayTitle(d.title))}</h3>` +
+    `<div class="store-line"><span class="store-name">${esc(d.storeName)}</span>${d.slug ? `<a class="ends" href="${detailHref}">Details →</a>` : ""}</div>` +
+    `<h3>${titleHtml}</h3>` +
     `${score ? `<div class="badges"><span class="badge">${score}</span></div>` : ""}` +
     `<div class="price-row"><div class="price"><s>${esc(d.normalPrice)}</s><span class="free">${esc(d.salePrice)}</span></div><span class="ends">Save ${d.savingsPct}%</span></div>` +
     `<a class="btn btn-claim" href="${esc(d.dealUrl)}" target="_blank" rel="nofollow noopener">Get Deal</a>` +
@@ -80,9 +86,9 @@ export function homePage(
   const topNews = news.items.slice(0, 6);
   const sections: string[] = [
     `<div class="page-head"><div><h1>Free Games, Big Deals &amp; Live Redeem Codes</h1><p class="sub">Your automated daily hub for 100%-off PC &amp; Android games, 70–95% Steam discounts, live redeem codes, free-to-play picks, gaming news, and daily challenges.</p></div><div class="meta">Updated ${esc(utcStamp(fg.fetchedAt))}</div></div>`,
-    `<div class="hero-stats"><a class="hero-stat" href="/free-games"><b>${fg.games.length}</b> Free Games</a><a class="hero-stat" href="/android"><b>${androidGames.length}</b> Android &amp; Mobile</a><a class="hero-stat" href="/deals"><b>${deals.deals.length}</b> Big Deals</a><a class="hero-stat" href="/codes"><b>${totalCodes}</b> Active Codes</a><a class="hero-stat" href="/recommendations"><b>${recs.games.length}</b> Free-to-Play Picks</a><a class="hero-stat" href="/news"><b>${news.items.length}</b> News Headlines</a></div>`,
+    `<div class="hero-stats"><a class="hero-stat" href="/free-games"><b>${fg.games.length}</b> Free Games</a><a class="hero-stat" href="/android"><b>${androidGames.length}</b> Android &amp; Mobile</a><a class="hero-stat" href="/deals"><b>${deals.deals.length}</b> Big Deals</a><a class="hero-stat" href="/codes"><b>${totalCodes}</b> Active Codes</a><a class="hero-stat" href="/recommendations"><b>${recs.games.length}</b> Free-to-Play Picks</a><a class="hero-stat" href="/drops"><b>Live</b> Loot &amp; Drops</a><a class="hero-stat" href="/trending-free"><b>Live</b> Steam Charts</a></div>`,
     adSlot("top"),
-    `<section class="section"><div class="section-head"><h2>Free Games Today</h2><a class="view-all" href="/free-games">All ${fg.games.length} free games →</a></div><nav class="hub-pills" aria-label="Platform hubs"><a class="hub-pill" href="/free-games/steam">Steam</a><a class="hub-pill" href="/free-games/epic">Epic Games</a><a class="hub-pill" href="/android">Android &amp; Mobile</a><a class="hub-pill" href="/free-games/pc">PC</a><a class="hub-pill" href="/free-games/console">Console</a></nav><div class="filters" role="group" aria-label="Filter by platform">${freeGameFilterChips(shown)}</div><div class="grid" id="free-grid">${shown.map(gameCard).join("")}</div><p class="meta hidden" id="filter-empty">No free games on this platform right now.</p></section>`,
+    `<section class="section"><div class="section-head"><h2>Free Games Today</h2><a class="view-all" href="/free-games">All ${fg.games.length} free games →</a></div><nav class="hub-pills" aria-label="Platform hubs"><a class="hub-pill" href="/free-games/steam">Steam</a><a class="hub-pill" href="/free-games/epic">Epic Games</a><a class="hub-pill" href="/free-games/epic-next">Epic Countdown</a><a class="hub-pill" href="/android">Android &amp; Mobile</a><a class="hub-pill" href="/drops">Loot &amp; Drops</a><a class="hub-pill" href="/steam-sale-countdown">Steam Sale</a><a class="hub-pill" href="/videos">Trailers</a></nav><div class="filters" role="group" aria-label="Filter by platform">${freeGameFilterChips(shown)}</div><div class="grid" id="free-grid">${shown.map(gameCard).join("")}</div><p class="meta hidden" id="filter-empty">No free games on this platform right now.</p></section>`,
   ];
   if (androidGames.length) {
     sections.push(`<section class="section"><div class="section-head"><h2>Android &amp; Mobile Freebies</h2><a class="view-all" href="/android">All Android picks →</a></div><div class="grid">${androidGames.slice(0, 4).map(gameCard).join("")}</div></section>`);
@@ -179,9 +185,12 @@ export function platformHubPage(
       ? `<div class="grid">${filtered.map(gameCard).join("")}</div>`
       : `<div class="notice">No active ${esc(hub.toUpperCase())} giveaways right at this hour — check back in 2 hours or browse <a href="/free-games">all free games</a> and <a href="/deals">big deals</a>.</div>`,
   ];
-  if (hub === "epic" && fg.upcoming.length) {
-    const upHtml = fg.upcoming.map((g) => `<div class="up-card">${g.image ? imgTag(g.image, "", 'loading="lazy"') : ""}<div><div class="k">Free next</div><h3>${esc(displayTitle(g.title))}</h3>${g.endDate ? `<span class="ends" data-ends="${esc(g.endDate)}" data-starts>${esc(fmtDate(g.endDate))}</span>` : ""}</div></div>`).join("");
-    parts.push(`<section class="section"><div class="section-head"><h2>Coming Next on Epic Games</h2></div><div class="upcoming">${upHtml}</div></section>`);
+  if (hub === "epic") {
+    parts.push(`<div class="hub-pills" aria-label="Epic tools"><a class="hub-pill" href="/free-games/epic-next">Live Next Free Game Countdown →</a><a class="hub-pill" href="/free-games/epic-archive">2026 Epic Free Games Archive →</a></div>`);
+    if (fg.upcoming.length) {
+      const upHtml = fg.upcoming.map((g) => `<div class="up-card">${g.image ? imgTag(g.image, "", 'loading="lazy"') : ""}<div><div class="k">Free next</div><h3>${esc(displayTitle(g.title))}</h3>${g.endDate ? `<span class="ends" data-ends="${esc(g.endDate)}" data-starts>${esc(fmtDate(g.endDate))}</span>` : ""}</div></div>`).join("");
+      parts.push(`<section class="section"><div class="section-head"><h2>Coming Next on Epic Games</h2><a href="/free-games/epic-next">Live countdown →</a></div><div class="upcoming">${upHtml}</div></section>`);
+    }
   }
   if (mobileCodes.length) {
     parts.push(`<section class="section"><div class="section-head"><h2>Active Mobile &amp; Android Redeem Codes</h2><a href="/codes">All codes →</a></div><div class="code-grid">${mobileCodes.map(gameTile).join("")}</div></section>`);
@@ -259,10 +268,15 @@ export function recommendationsPage(data: RecommendationsResult, origin: string)
   }).join("");
   const featured = data.games.slice(0, 24);
   const browserPicks = data.games.filter((g) => /browser/i.test(g.platform)).slice(0, 8);
+  const curatedHubs = getActiveFilterHubs(data.games);
+  const curatedHubHtml = curatedHubs.length
+    ? `<section class="section"><div class="section-head"><h2>Curated Free-to-Play Hubs</h2></div><div class="genre-grid">${curatedHubs.map(({ hub, count }) => `<a class="genre-tile" href="/games/${hub.slug}">${esc(hub.name)}<span>${count} games</span></a>`).join("")}</div></section>`
+    : "";
   const parts = [
     `<div class="page-head"><div><h1>Free-to-Play Game Recommendations</h1><p class="sub">Discover ${data.games.length} top free-to-play PC and Web Browser games across 10 genres. Updated automatically every 2 hours.</p></div><div class="meta">${data.games.length} games · Updated ${esc(utcStamp(data.fetchedAt))}</div></div>`,
     adSlot("top"),
-    `<section class="section" style="padding-top:6px"><div class="section-head"><h2>Browse by Genre</h2></div><div class="genre-grid">${genreTiles}</div></section>`,
+    `<section class="section" style="padding-top:6px"><div class="section-head"><h2>Browse by Genre</h2><a href="/trending-free">Most played on Steam →</a></div><div class="genre-grid">${genreTiles}</div></section>`,
+    curatedHubHtml,
     `<section class="section"><div class="section-head"><h2>Featured Free-to-Play Picks</h2></div><div class="grid">${featured.map(recCard).join("")}</div></section>`,
   ];
   if (browserPicks.length) {
@@ -290,7 +304,7 @@ export function genrePage(genre: GenreDef, data: RecommendationsResult, origin: 
   ];
   const body = [
     `<div class="crumb"><a href="/recommendations">Game Recommendations</a> › ${esc(genre.name)}</div>`,
-    `<div class="page-head"><div><h1>Best Free ${esc(genre.name)} Games</h1><p class="sub">${esc(genre.description)}</p></div><div class="meta">${matched.length} free games · Updated ${esc(utcStamp(data.fetchedAt))}</div></div>`,
+    `<div class="page-head"><div><h1>${esc(genre.h1 || `Best Free ${genre.name} Games`)}</h1><p class="sub">${esc(genre.description)}</p></div><div class="meta">${matched.length} free games · Updated ${esc(utcStamp(data.fetchedAt))}</div></div>`,
     `<div class="hub-pills" aria-label="Genres"><a class="hub-pill" href="/recommendations">All Genres</a>${GENRES.map((g) => `<a class="hub-pill${g.slug === genre.slug ? " on" : ""}" href="/games/${g.slug}">${esc(g.name)}</a>`).join("")}</div>`,
     adSlot("top"),
     `<div class="grid">${matched.slice(0, 48).map(recCard).join("")}</div>`,
@@ -343,6 +357,7 @@ export function newsPage(data: NewsResult, origin: string): string {
     path: "/news",
     origin,
     active: "news",
+    noindex: true,
     body,
     ld: [{ "@context": "https://schema.org", "@type": "CollectionPage", name: "Latest Gaming News", url: origin + "/news" }],
   });

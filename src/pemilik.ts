@@ -1,6 +1,7 @@
 // Indonesian, ad-free owner panel at /pemilik for LootDrop.
 // Auth: owner password (Worker secret PEMILIK_PASSWORD) -> HMAC-signed HttpOnly cookie, 30 days.
 import { buildStats, type StatsEnv } from "./stats";
+import { refreshAllContent } from "./content-store";
 
 const COOKIE = "ld_pemilik";
 const SESSION_SECONDS = 30 * 86400;
@@ -175,7 +176,10 @@ const DASHBOARD = shell("Panel Pemilik · LootDrop", `<div class="wrap">
     document.getElementById("content").innerHTML =
       "<tr><td>Game gratis aktif</td><td class=n>" + n(c.freeGames) + " (Android/Mobile: " + n(c.androidGames) + ")</td></tr>" +
       "<tr><td>Game gratis akan datang</td><td class=n>" + n(c.upcoming) + "</td></tr>" +
-      "<tr><td>Diskon besar (CheapShark)</td><td class=n>" + n(c.deals) + " deals</td></tr>" +
+      "<tr><td>Diskon besar (CheapShark)</td><td class=n>" + n(c.deals) + " deals (" + n(c.curatedDeals) + " halaman /deal/)</td></tr>" +
+      "<tr><td>Loot &amp; Twitch Drops</td><td class=n>" + n(c.lootDrops) + " drops</td></tr>" +
+      "<tr><td>Trailer YouTube Gaming</td><td class=n>" + n(c.videos) + " video</td></tr>" +
+      "<tr><td>Trending Steam &amp; Arsip Epic</td><td class=n>" + n(c.trendingSteam) + " Steam · " + n(c.epicArchive) + " Epic</td></tr>" +
       "<tr><td>Rekomendasi game gratis</td><td class=n>" + n(c.recommendations) + " game</td></tr>" +
       "<tr><td>Berita gaming (RSS)</td><td class=n>" + n(c.news) + " artikel</td></tr>" +
       "<tr><td>Kode redeem aktif</td><td class=n>" + n(c.activeCodes) + " (" + n(c.codeGames) + " game)</td></tr>" +
@@ -228,6 +232,12 @@ export async function handlePemilik(request: Request, env: StatsEnv, path: strin
 
   if (path === "/pemilik/logout") {
     return new Response(null, { status: 303, headers: { Location: "/pemilik", "Set-Cookie": `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`, ...PEMILIK_HEADERS } });
+  }
+
+  if (path === "/pemilik/refresh" && request.method === "POST") {
+    if (!(await isOwner(request, env))) return json({ ok: false, error: "unauthorized" }, 401);
+    const summary = await refreshAllContent(env);
+    return json({ ok: true, summary });
   }
 
   if (path === "/api/pemilik/stats") {

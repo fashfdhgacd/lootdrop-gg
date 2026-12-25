@@ -1,7 +1,7 @@
 // Automated content store backed by Cloudflare D1 `content_cache`.
-// STRICT $0 EXTRA COST: D1 writes happen ONLY in the 2-hour scheduled cron (~6 writes/run).
+// STRICT $0 EXTRA COST: D1 writes happen ONLY in the 2-hour scheduled cron (~10 writes/run).
 // Page requests read from a short in-memory isolate cache -> D1 content_cache -> live fallback (no D1 write on GET).
-import { fetchLiveFreeGames, getFreeGames, type FreeGamesResult } from "./free-games";
+import { cleanTitle, fetchLiveFreeGames, getFreeGames, type FreeGame, type FreeGamesResult } from "./free-games";
 import { GAMES, LAST_CHECKED, type GameCodes, type CodeEntry } from "./data/codes";
 import type { StatsEnv } from "./stats";
 
@@ -10,8 +10,20 @@ export const SITE_HOST = "lootdrop.web.id";
 export const SITE_URL = "https://lootdrop.web.id";
 
 // ---------- Types ----------
+export interface DealStoreOffer {
+  storeName: string;
+  storeId: string;
+  salePrice: string;
+  normalPrice: string;
+  savingsPct: number;
+  dealUrl: string;
+}
+
 export interface DealItem {
   id: string;
+  slug: string;
+  gameId: string;
+  steamAppId: string;
   title: string;
   salePrice: string;
   normalPrice: string;
@@ -24,7 +36,10 @@ export interface DealItem {
   metacriticScore: number;
   steamRatingText: string;
   steamRatingPercent: number;
+  steamRatingCount: number;
   dealRating: string;
+  releaseDate: string | null;
+  otherStores?: DealStoreOffer[];
 }
 
 export interface DealsResult {
@@ -76,6 +91,80 @@ export interface NewsResult {
   fallback: boolean;
 }
 
+export interface EpicArchiveItem {
+  slug: string;
+  title: string;
+  image: string;
+  description: string;
+  url: string;
+  worth: string | null;
+  firstSeen: string;
+  endDate: string | null;
+  status: "active" | "upcoming" | "ended";
+}
+
+export interface EpicArchiveResult {
+  items: EpicArchiveItem[];
+  fetchedAt: string;
+}
+
+export interface TrendingSteamGame {
+  rank: number;
+  lastWeekRank: number;
+  appId: number;
+  name: string;
+  peakPlayers: number;
+  isFree: boolean;
+  thumb: string;
+  thumbFallback: string;
+  storeUrl: string;
+}
+
+export interface TrendingSteamResult {
+  games: TrendingSteamGame[];
+  fetchedAt: string;
+  fallback: boolean;
+}
+
+export interface LootDropItem {
+  id: string;
+  title: string;
+  worth: string | null;
+  image: string;
+  description: string;
+  instructions: string;
+  url: string;
+  platforms: string[];
+  kind: string;
+  endDate: string | null;
+  published: string | null;
+  users: number;
+}
+
+export interface LootDropsResult {
+  items: LootDropItem[];
+  fetchedAt: string;
+  fallback: boolean;
+}
+
+export interface VideoItem {
+  id: string;
+  videoId: string;
+  title: string;
+  channel: string;
+  url: string;
+  published: string;
+  thumb: string;
+  thumbFallback: string;
+}
+
+export interface VideosResult {
+  items: VideoItem[];
+  channels: string[];
+  fetchedAt: string;
+  fallback: boolean;
+}
+
 export interface IndexNowMeta {
   lastPingAt: string | null;
   lastPingCount: number;
@@ -86,13 +175,35 @@ export interface IndexNowMeta {
 export interface GenreDef {
   slug: string;
   name: string;
+  h1?: string;
   description: string;
+  minGames?: number;
+  isFilterHub?: boolean;
   match: (g: RecommendedGame) => boolean;
+}
+
+export function slugify(s: string): string {
+  return String(s ?? "")
+    .toLowerCase()
+    .replace(/['’™®©]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 72) || "game";
+}
+
+export function makeDealSlug(title: string, steamAppId?: string, gameId?: string): string {
+  const base = slugify(title);
+  const suffix = steamAppId ? String(steamAppId).replace(/[^0-9]/g, "") : gameId ? String(gameId).replace(/[^0-9]/g, "") : "";
+  return suffix ? `${base}-${suffix}` : base;
+}
+
+export function isCuratedDeal(d: DealItem): boolean {
+  return d.savingsPct >= 50 && (Boolean(d.steamAppId) || d.steamRatingPercent >= 60);
 }
 
 export const GENRES: GenreDef[] = [
   { slug: "shooter", name: "Shooter", description: "Top free-to-play FPS, tactical, and hero shooters on PC and browser.", match: (g) => /shooter/i.test(g.genre) },
-  { slug: "mmorpg", name: "MMORPG", description: "Best free-to-play massively multiplayer online RPGs with open worlds and raids.", match: (g) => /mmorpg|mmo|mmoarpg/i.test(g.genre) },
+  { slug: "mmorpg", name: "MMORPG", description: "Best free-to-play massively multiplayer online RPGs with open worlds and raids.", match: (g) => /mmorpg|mmo\b|mmoarpg/i.test(g.genre) },
   { slug: "rpg", name: "RPG", description: "Free action RPGs, dungeon crawlers, and fantasy adventures worth playing.", match: (g) => /rpg|dungeon|fantasy/i.test(g.genre) },
   { slug: "strategy", name: "Strategy", description: "Free strategy, RTS, tower defense, and tactical war games.", match: (g) => /strategy/i.test(g.genre) },
   { slug: "moba", name: "MOBA", description: "Competitive free-to-play arena battlers and team MOBAs.", match: (g) => /moba/i.test(g.genre) },
@@ -103,22 +214,99 @@ export const GENRES: GenreDef[] = [
   { slug: "card-game", name: "Card Game", description: "Free digital CCGs, deckbuilders, and tactical card battlers.", match: (g) => /card/i.test(g.genre) },
 ];
 
+export const FILTER_HUBS: GenreDef[] = [
+  {
+    slug: "browser",
+    name: "Browser Games",
+    h1: "Free Browser Games — Play Online, No Download",
+    description: "Play the best free-to-play web browser games right away with zero downloads or installs. Updated automatically from our 420+ free game catalog.",
+    minGames: 10,
+    isFilterHub: true,
+    match: (g) => /browser/i.test(g.platform),
+  },
+  {
+    slug: "browser-mmorpg",
+    name: "Browser MMORPGs",
+    h1: "Best Free Browser MMORPGs (No Download)",
+    description: "Free-to-play browser MMORPGs you can play directly in Chrome, Firefox, or Edge without downloading huge clients.",
+    minGames: 10,
+    isFilterHub: true,
+    match: (g) => /browser/i.test(g.platform) && /mmorpg|mmo\b|mmoarpg/i.test(g.genre),
+  },
+  {
+    slug: "browser-strategy",
+    name: "Browser Strategy",
+    h1: "Best Free Browser Strategy Games (No Download)",
+    description: "Build empires, command armies, and play free online strategy games directly in your web browser.",
+    minGames: 10,
+    isFilterHub: true,
+    match: (g) => /browser/i.test(g.platform) && /strategy/i.test(g.genre),
+  },
+  {
+    slug: "browser-shooter",
+    name: "Browser Shooters",
+    h1: "Best Free Browser Shooter Games (No Download)",
+    description: "Fast-paced free FPS and shooter games playable directly in your web browser.",
+    minGames: 10,
+    isFilterHub: true,
+    match: (g) => /browser/i.test(g.platform) && /shooter/i.test(g.genre),
+  },
+  {
+    slug: "low-spec-pc",
+    name: "Low-Spec PC Games",
+    h1: "Best Free Low-Spec PC Games (4GB RAM or Less)",
+    description: "Lightweight free-to-play PC and browser games that run smoothly on laptops, older desktops, integrated graphics, and 4GB RAM systems.",
+    minGames: 10,
+    isFilterHub: true,
+    match: (g) => {
+      const hay = (g.platform + " " + g.genre + " " + g.description).toLowerCase();
+      const year = Number((g.releaseDate || "").slice(0, 4)) || 9999;
+      return /browser|card|2d|pixel|retro|turn-based|isometric/i.test(hay) || (year > 2000 && year <= 2017 && /pc/i.test(g.platform));
+    },
+  },
+  {
+    slug: "free-anime-pc",
+    name: "Free Anime PC Games",
+    h1: "Best Free Anime PC Games to Play Right Now",
+    description: "Top free-to-play anime RPGs, action games, and gacha worlds on PC (Windows).",
+    minGames: 10,
+    isFilterHub: true,
+    match: (g) => /pc/i.test(g.platform) && /anime|genshin|honkai|wuthering|tower of fantasy|naruto|dragon ball|bleach|gacha|cel-shaded|manga|waifu/i.test(g.title + " " + g.description + " " + g.genre),
+  },
+  {
+    slug: "free-battle-royale",
+    name: "Free Battle Royale",
+    h1: "Best Free Battle Royale Games on PC & Browser",
+    description: "Drop in and outlast the lobby in the best free-to-play battle royale shooters and survival arenas.",
+    minGames: 10,
+    isFilterHub: true,
+    match: (g) => /battle royale/i.test(g.genre + " " + g.title + " " + g.description),
+  },
+];
+
+export const ALL_GAME_HUBS: GenreDef[] = [...GENRES, ...FILTER_HUBS];
+
 export function getGenreDef(slug: string): GenreDef | undefined {
-  return GENRES.find((g) => g.slug === slug);
+  return ALL_GAME_HUBS.find((g) => g.slug === slug);
+}
+
+export function getActiveFilterHubs(games: RecommendedGame[]): { hub: GenreDef; count: number }[] {
+  return FILTER_HUBS
+    .map((hub) => ({ hub, count: games.filter(hub.match).length }))
+    .filter((x) => x.count >= (x.hub.minGames ?? 10));
 }
 
 // ---------- In-memory isolate cache (5 min TTL) ----------
 const MEM_TTL_MS = 5 * 60 * 1000;
-const memCache = new Map<string, { value: unknown; expiresAt: number }>();
+const memCache = new Map<string, { at: number; value: unknown }>();
 
 function memGet<T>(key: string): T | null {
   const hit = memCache.get(key);
-  if (!hit || Date.now() > hit.expiresAt) return null;
-  return hit.value as T;
+  if (hit && Date.now() - hit.at < MEM_TTL_MS) return hit.value as T;
+  return null;
 }
-
 function memSet<T>(key: string, value: T): void {
-  memCache.set(key, { value, expiresAt: Date.now() + MEM_TTL_MS });
+  memCache.set(key, { at: Date.now(), value });
 }
 
 // ---------- D1 content_cache helpers ----------
@@ -134,28 +322,29 @@ async function readD1Cache<T>(env: StatsEnv, key: string): Promise<T | null> {
 }
 
 async function writeD1Cache(env: StatsEnv, key: string, payload: unknown): Promise<boolean> {
+  memSet(key, payload);
   if (!env.DB) return false;
   try {
-    const now = Math.floor(Date.now() / 1000);
+    const nowSec = Math.floor(Date.now() / 1000);
     await env.DB.prepare(
       "INSERT INTO content_cache (key, payload, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, updated_at = excluded.updated_at"
-    ).bind(key, JSON.stringify(payload), now).run();
-    memSet(key, payload);
+    ).bind(key, JSON.stringify(payload), nowSec).run();
     return true;
   } catch {
     return false;
   }
 }
 
+// ---------- Fetch helpers ----------
 async function fetchJson(url: string, timeoutMs = 8000): Promise<any> {
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), timeoutMs);
+  const ac = new AbortController();
+  const t = setTimeout(() => ac.abort(), timeoutMs);
   try {
     const res = await fetch(url, {
-      signal: ctrl.signal,
-      headers: { "User-Agent": "LootDropBot/1.0 (+https://lootdrop.web.id)", Accept: "application/json" },
+      signal: ac.signal,
+      headers: { "User-Agent": "LootDrop/2.0 (+https://lootdrop.web.id)", Accept: "application/json" },
     });
-    if (!res.ok) throw new Error(`${url} -> ${res.status}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return await res.json();
   } finally {
     clearTimeout(t);
@@ -163,21 +352,21 @@ async function fetchJson(url: string, timeoutMs = 8000): Promise<any> {
 }
 
 async function fetchText(url: string, timeoutMs = 8000): Promise<string> {
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), timeoutMs);
+  const ac = new AbortController();
+  const t = setTimeout(() => ac.abort(), timeoutMs);
   try {
     const res = await fetch(url, {
-      signal: ctrl.signal,
-      headers: { "User-Agent": "LootDropBot/1.0 (+https://lootdrop.web.id)", Accept: "application/rss+xml, application/xml, text/xml" },
+      signal: ac.signal,
+      headers: { "User-Agent": "LootDrop/2.0 (+https://lootdrop.web.id)", Accept: "application/rss+xml, application/xml, text/xml, */*" },
     });
-    if (!res.ok) throw new Error(`${url} -> ${res.status}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return await res.text();
   } finally {
     clearTimeout(t);
   }
 }
 
-// ---------- 1. Free Games (via D1 cache) ----------
+// ---------- 1. Free Games (cached in D1, fallback to live/snapshot) ----------
 export async function getCachedFreeGames(env: StatsEnv): Promise<FreeGamesResult> {
   const hit = memGet<FreeGamesResult>("free_games");
   if (hit) return hit;
@@ -191,8 +380,8 @@ export async function getCachedFreeGames(env: StatsEnv): Promise<FreeGamesResult
   return live;
 }
 
-// ---------- 2. Big PC & Steam Deals (CheapShark) ----------
-const CHEAPSHARK_DEALS_URL = "https://www.cheapshark.com/api/1.0/deals?onSale=1&lowerPrice=0&upperPrice=20&pageSize=36&sortBy=Deal%20Rating";
+// ---------- 2. Big PC & Steam Deals (CheapShark, 3 pages -> ~120-160 curated deals) ----------
+const CHEAPSHARK_DEALS_BASE = "https://www.cheapshark.com/api/1.0/deals?onSale=1&lowerPrice=0&steamRating=60&pageSize=60&sortBy=Deal%20Rating";
 const CHEAPSHARK_STORES_URL = "https://www.cheapshark.com/api/1.0/stores";
 
 const DEFAULT_STORES: Record<string, string> = {
@@ -202,9 +391,44 @@ const DEFAULT_STORES: Record<string, string> = {
   "28": "Gamesload", "29": "2Game", "30": "IndieGala", "31": "Blizzard", "33": "DLGamer", "34": "Noctre", "35": "DreamGame",
 };
 
+function normalizeDeal(d: any, storeMap: Record<string, string>): DealItem {
+  const storeId = String(d.storeID ?? "1");
+  const steamAppId = d.steamAppID ? String(d.steamAppID) : "";
+  const gameId = String(d.gameID ?? "");
+  const title = String(d.title ?? "").trim();
+  const thumb = steamAppId
+    ? `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${steamAppId}/header.jpg`
+    : String(d.thumb ?? "");
+  const relSec = Number(d.releaseDate || 0);
+  const releaseDate = relSec > 100000000 ? new Date(relSec * 1000).toISOString().slice(0, 10) : null;
+  return {
+    id: `cs-${d.dealID}`,
+    slug: makeDealSlug(title, steamAppId, gameId),
+    gameId,
+    steamAppId,
+    title,
+    salePrice: `$${Number(d.salePrice || 0).toFixed(2)}`,
+    normalPrice: `$${Number(d.normalPrice || 0).toFixed(2)}`,
+    savingsPct: Math.round(Number(d.savings || 0)),
+    storeName: storeMap[storeId] || "PC Store",
+    storeId,
+    dealUrl: `https://www.cheapshark.com/redirect?dealID=${d.dealID}`,
+    thumb,
+    thumbFallback: String(d.thumb ?? ""),
+    metacriticScore: Number(d.metacriticScore || 0),
+    steamRatingText: String(d.steamRatingText || ""),
+    steamRatingPercent: Number(d.steamRatingPercent || 0),
+    steamRatingCount: Number(d.steamRatingCount || 0),
+    dealRating: String(d.dealRating || "0"),
+    releaseDate,
+  };
+}
+
 export async function fetchLiveDeals(): Promise<DealsResult> {
-  const [dealsRes, storesRes] = await Promise.allSettled([
-    fetchJson(CHEAPSHARK_DEALS_URL),
+  const [p0, p1, p2, storesRes] = await Promise.allSettled([
+    fetchJson(`${CHEAPSHARK_DEALS_BASE}&pageNumber=0`),
+    fetchJson(`${CHEAPSHARK_DEALS_BASE}&pageNumber=1`),
+    fetchJson(`${CHEAPSHARK_DEALS_BASE}&pageNumber=2`),
     fetchJson(CHEAPSHARK_STORES_URL),
   ]);
   const storeMap: Record<string, string> = { ...DEFAULT_STORES };
@@ -213,34 +437,51 @@ export async function fetchLiveDeals(): Promise<DealsResult> {
       if (s?.storeID && s?.storeName) storeMap[String(s.storeID)] = String(s.storeName);
     }
   }
-  if (dealsRes.status !== "fulfilled" || !Array.isArray(dealsRes.value)) {
+  const rawAll: any[] = [];
+  for (const res of [p0, p1, p2]) {
+    if (res.status === "fulfilled" && Array.isArray(res.value)) rawAll.push(...res.value);
+  }
+  if (rawAll.length === 0) {
     return { deals: [], fetchedAt: new Date().toISOString(), fallback: true };
   }
-  const deals: DealItem[] = dealsRes.value
-    .filter((d: any) => d && d.title && d.dealID)
-    .map((d: any) => {
-      const storeId = String(d.storeID ?? "1");
-      const steamAppId = d.steamAppID ? String(d.steamAppID) : "";
-      const thumb = steamAppId
-        ? `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${steamAppId}/header.jpg`
-        : String(d.thumb ?? "");
-      return {
-        id: `cs-${d.dealID}`,
-        title: String(d.title),
-        salePrice: `$${Number(d.salePrice || 0).toFixed(2)}`,
-        normalPrice: `$${Number(d.normalPrice || 0).toFixed(2)}`,
-        savingsPct: Math.round(Number(d.savings || 0)),
-        storeName: storeMap[storeId] || "PC Store",
-        storeId,
-        dealUrl: `https://www.cheapshark.com/redirect?dealID=${d.dealID}`,
-        thumb,
-        thumbFallback: String(d.thumb ?? ""),
-        metacriticScore: Number(d.metacriticScore || 0),
-        steamRatingText: String(d.steamRatingText || ""),
-        steamRatingPercent: Number(d.steamRatingPercent || 0),
-        dealRating: String(d.dealRating || "0"),
+
+  const bySlug = new Map<string, DealItem>();
+  for (const raw of rawAll) {
+    if (!raw || !raw.title || !raw.dealID) continue;
+    const item = normalizeDeal(raw, storeMap);
+    if (item.savingsPct < 50) continue;
+    const existing = bySlug.get(item.slug);
+    if (!existing) {
+      bySlug.set(item.slug, item);
+    } else {
+      const offer: DealStoreOffer = {
+        storeName: item.storeName,
+        storeId: item.storeId,
+        salePrice: item.salePrice,
+        normalPrice: item.normalPrice,
+        savingsPct: item.savingsPct,
+        dealUrl: item.dealUrl,
       };
-    });
+      const existingPrice = Number(existing.salePrice.replace(/[^0-9.]/g, "")) || 9999;
+      const newPrice = Number(item.salePrice.replace(/[^0-9.]/g, "")) || 9999;
+      if (newPrice < existingPrice) {
+        const prevOffer: DealStoreOffer = {
+          storeName: existing.storeName,
+          storeId: existing.storeId,
+          salePrice: existing.salePrice,
+          normalPrice: existing.normalPrice,
+          savingsPct: existing.savingsPct,
+          dealUrl: existing.dealUrl,
+        };
+        const others = [prevOffer, ...(existing.otherStores || [])].filter((o) => o.storeId !== item.storeId);
+        bySlug.set(item.slug, { ...item, otherStores: others.slice(0, 5) });
+      } else if (existing.storeId !== item.storeId && !(existing.otherStores || []).some((o) => o.storeId === item.storeId)) {
+        existing.otherStores = [...(existing.otherStores || []), offer].slice(0, 5);
+      }
+    }
+  }
+
+  const deals = Array.from(bySlug.values()).slice(0, 150);
   return { deals, fetchedAt: new Date().toISOString(), fallback: deals.length === 0 };
 }
 
@@ -248,7 +489,7 @@ export async function getCachedDeals(env: StatsEnv): Promise<DealsResult> {
   const hit = memGet<DealsResult>("deals");
   if (hit) return hit;
   const d1 = await readD1Cache<DealsResult>(env, "deals");
-  if (d1 && Array.isArray(d1.deals) && d1.deals.length > 0) {
+  if (d1 && Array.isArray(d1.deals) && d1.deals.length > 0 && d1.deals[0].slug) {
     memSet("deals", d1);
     return d1;
   }
@@ -384,7 +625,6 @@ export async function fetchLiveCodes(): Promise<LiveCodesResult> {
     if (!live) return base;
     const seen = new Set(live.active.map((x) => x.code.toUpperCase()));
     const expiredSet = new Set(live.expired.map((x) => x.code.toUpperCase()));
-    // Keep any evergreen static active codes that aren't explicitly marked expired.
     const extraStatic = base.active.filter((x) => !seen.has(x.code.toUpperCase()) && !expiredSet.has(x.code.toUpperCase()));
     const mergedActive = [...live.active, ...extraStatic];
     const mergedExpired = live.expired.length > 0 ? live.expired : base.expired;
@@ -526,7 +766,265 @@ export async function getCachedNews(env: StatsEnv): Promise<NewsResult> {
   return live;
 }
 
-// ---------- 6. IndexNow Auto-Ping ----------
+// ---------- 6. Epic Games Persistent Archive (D1) ----------
+export function mergeEpicArchive(prev: EpicArchiveResult | null, fg: FreeGamesResult): EpicArchiveResult {
+  const nowIso = fg.fetchedAt || new Date().toISOString();
+  const bySlug = new Map<string, EpicArchiveItem>();
+
+  for (const item of prev?.items || []) {
+    bySlug.set(item.slug, { ...item, status: "ended" });
+  }
+
+  const upsert = (g: FreeGame, status: "active" | "upcoming") => {
+    const slug = slugify(g.title);
+    const old = bySlug.get(slug);
+    bySlug.set(slug, {
+      slug,
+      title: g.title,
+      image: g.image || old?.image || "",
+      description: g.description || old?.description || "",
+      url: g.url || old?.url || "https://store.epicgames.com/en-US/free-games",
+      worth: g.worth || old?.worth || null,
+      firstSeen: old?.firstSeen || g.published || nowIso,
+      endDate: g.endDate || old?.endDate || null,
+      status,
+    });
+  };
+
+  for (const g of fg.games) {
+    if (g.source === "epic" || /epic/i.test(g.store)) upsert(g, "active");
+  }
+  for (const g of fg.upcoming) {
+    upsert(g, "upcoming");
+  }
+
+  const order = { active: 0, upcoming: 1, ended: 2 };
+  const items = Array.from(bySlug.values())
+    .sort((a, b) => order[a.status] - order[b.status] || Date.parse(b.firstSeen) - Date.parse(a.firstSeen))
+    .slice(0, 300);
+
+  return { items, fetchedAt: nowIso };
+}
+
+export async function getCachedEpicArchive(env: StatsEnv): Promise<EpicArchiveResult> {
+  const hit = memGet<EpicArchiveResult>("epic_archive");
+  if (hit) return hit;
+  const d1 = await readD1Cache<EpicArchiveResult>(env, "epic_archive");
+  if (d1 && Array.isArray(d1.items) && d1.items.length > 0) {
+    memSet("epic_archive", d1);
+    return d1;
+  }
+  const fg = await getCachedFreeGames(env);
+  const derived = mergeEpicArchive(null, fg);
+  memSet("epic_archive", derived);
+  return derived;
+}
+
+// ---------- 7. Live Trending Free Steam Games (Steam Web API) ----------
+const STEAM_MOST_PLAYED_URL = "https://api.steampowered.com/ISteamChartsService/GetMostPlayedGames/v1/";
+const KNOWN_FREE_STEAM_APPS = new Set([730, 570, 578080, 440, 1172470, 230410, 1085660, 236390, 1599340, 2767030, 2073850, 1422450, 1938090, 1665460, 291550, 1284210, 238960, 304930, 444090, 444200, 1203220, 1568590, 386360, 990080, 1366540]);
+
+export async function fetchLiveTrendingSteam(): Promise<TrendingSteamResult> {
+  const fetchedAt = new Date().toISOString();
+  try {
+    const raw = await fetchJson(STEAM_MOST_PLAYED_URL, 8000);
+    const ranks: any[] = Array.isArray(raw?.response?.ranks) ? raw.response.ranks.slice(0, 40) : [];
+    if (ranks.length === 0) return { games: [], fetchedAt, fallback: true };
+
+    const appIds = ranks.map((r) => Number(r.appid)).filter((id) => id > 0);
+    const infoMap = new Map<number, { name: string; isFree: boolean }>();
+    try {
+      const inputJson = encodeURIComponent(JSON.stringify({
+        ids: appIds.map((appid) => ({ appid })),
+        context: { language: "english", country_code: "US" },
+        data_request: { include_basic_info: true },
+      }));
+      const browse = await fetchJson(`https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=${inputJson}`, 8000);
+      const items: any[] = Array.isArray(browse?.response?.store_items) ? browse.response.store_items : [];
+      for (const it of items) {
+        if (it?.appid && it?.name) {
+          infoMap.set(Number(it.appid), {
+            name: String(it.name).trim(),
+            isFree: Boolean(it.is_free) || KNOWN_FREE_STEAM_APPS.has(Number(it.appid)),
+          });
+        }
+      }
+    } catch {
+      // Safe fallback: use known app names/IDs if store browse is rate-limited
+    }
+
+    const games: TrendingSteamGame[] = ranks
+      .map((r) => {
+        const appId = Number(r.appid);
+        const info = infoMap.get(appId);
+        if (!info?.name) return null;
+        return {
+          rank: Number(r.rank || 0),
+          lastWeekRank: Number(r.last_week_rank || 0),
+          appId,
+          name: info.name,
+          peakPlayers: Number(r.peak_in_game || 0),
+          isFree: info.isFree,
+          thumb: `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appId}/header.jpg`,
+          thumbFallback: `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appId}/capsule_231x87.jpg`,
+          storeUrl: `https://store.steampowered.com/app/${appId}/`,
+        };
+      })
+      .filter((x): x is TrendingSteamGame => x !== null);
+
+    return { games, fetchedAt, fallback: games.length === 0 };
+  } catch {
+    return { games: [], fetchedAt, fallback: true };
+  }
+}
+
+export async function getCachedTrendingSteam(env: StatsEnv): Promise<TrendingSteamResult> {
+  const hit = memGet<TrendingSteamResult>("trending_steam");
+  if (hit) return hit;
+  const d1 = await readD1Cache<TrendingSteamResult>(env, "trending_steam");
+  if (d1 && Array.isArray(d1.games) && d1.games.length > 0) {
+    memSet("trending_steam", d1);
+    return d1;
+  }
+  const live = await fetchLiveTrendingSteam();
+  memSet("trending_steam", live);
+  return live;
+}
+
+// ---------- 8. Free In-Game Loot & Twitch Drops (GamerPower Loot API) ----------
+const GAMERPOWER_LOOT_URL = "https://www.gamerpower.com/api/giveaways?type=loot";
+
+function toIsoDate(d: string | null | undefined): string | null {
+  if (!d || d === "N/A") return null;
+  const t = Date.parse(d.includes("T") ? d : d.replace(" ", "T") + "Z");
+  return Number.isNaN(t) ? null : new Date(t).toISOString();
+}
+
+export async function fetchLiveLootDrops(): Promise<LootDropsResult> {
+  const fetchedAt = new Date().toISOString();
+  try {
+    const raw = await fetchJson(GAMERPOWER_LOOT_URL, 8000);
+    if (!Array.isArray(raw)) return { items: [], fetchedAt, fallback: true };
+    const items: LootDropItem[] = raw
+      .filter((g: any) => g && g.status !== "Expired" && g.title && (g.open_giveaway_url || g.gamerpower_url))
+      .map((g: any) => ({
+        id: `loot-${g.id}`,
+        title: cleanTitle(String(g.title)),
+        worth: g.worth && g.worth !== "N/A" ? String(g.worth) : null,
+        image: String(g.image || g.thumbnail || ""),
+        description: String(g.description || "").trim(),
+        instructions: String(g.instructions || "").replace(/\r\n/g, " ").replace(/\s+/g, " ").trim(),
+        url: String(g.open_giveaway_url || g.gamerpower_url),
+        platforms: String(g.platforms || "PC").split(",").map((p: string) => p.trim()).filter(Boolean),
+        kind: String(g.type || "DLC").trim(),
+        endDate: toIsoDate(g.end_date),
+        published: toIsoDate(g.published_date),
+        users: Number(g.users || 0),
+      }))
+      .sort((a, b) => b.users - a.users)
+      .slice(0, 60);
+    return { items, fetchedAt, fallback: items.length === 0 };
+  } catch {
+    return { items: [], fetchedAt, fallback: true };
+  }
+}
+
+export async function getCachedLootDrops(env: StatsEnv): Promise<LootDropsResult> {
+  const hit = memGet<LootDropsResult>("loot_drops");
+  if (hit) return hit;
+  const d1 = await readD1Cache<LootDropsResult>(env, "loot_drops");
+  if (d1 && Array.isArray(d1.items) && d1.items.length > 0) {
+    memSet("loot_drops", d1);
+    return d1;
+  }
+  const live = await fetchLiveLootDrops();
+  memSet("loot_drops", live);
+  return live;
+}
+
+// ---------- 9. Official YouTube Gaming Trailers (Free YouTube RSS) ----------
+const YOUTUBE_FEEDS: { name: string; channelId: string }[] = [
+  { name: "PlayStation", channelId: "UC-2Y8dQb0S6DtpxNgAKoJKA" },
+  { name: "Xbox", channelId: "UCjBp_7RuDBUYbd1LegWEJ8g" },
+  { name: "IGN", channelId: "UCKy1dAqELo0zrOtPkf0eTMw" },
+  { name: "Nintendo", channelId: "UCGIY_O-8vW4rfX98KlMkvRg" },
+  { name: "GameSpot", channelId: "UCbu2SsF-Or3Rsn3NxqODImw" },
+];
+
+export function parseYouTubeAtom(xml: string, channel: string, limit = 10): VideoItem[] {
+  const items: VideoItem[] = [];
+  const matches = xml.matchAll(/<entry\b[^>]*>([\s\S]*?)<\/entry>/gi);
+  for (const m of matches) {
+    if (items.length >= limit) break;
+    const block = m[1];
+    const videoId = stripTags(extractTag(block, "yt:videoId"));
+    const title = stripTags(extractTag(block, "title"));
+    if (!videoId || !title) continue;
+    const pubRaw = stripTags(extractTag(block, "published"));
+    const parsed = Date.parse(pubRaw);
+    const published = Number.isNaN(parsed) ? new Date().toISOString() : new Date(parsed).toISOString();
+    items.push({
+      id: `yt-${videoId}`,
+      videoId,
+      title,
+      channel,
+      url: `https://www.youtube.com/watch?v=${videoId}`,
+      published,
+      thumb: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+      thumbFallback: `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`,
+    });
+  }
+  return items;
+}
+
+export async function fetchLiveVideos(): Promise<VideosResult> {
+  const fetchedAt = new Date().toISOString();
+  const res = await Promise.allSettled(
+    YOUTUBE_FEEDS.map(async (f) => ({
+      name: f.name,
+      items: parseYouTubeAtom(
+        await fetchText(`https://www.youtube.com/feeds/videos.xml?channel_id=${f.channelId}`, 7000),
+        f.name,
+        10
+      ),
+    }))
+  );
+  const all: VideoItem[] = [];
+  const channels: string[] = [];
+  const seen = new Set<string>();
+  for (const r of res) {
+    if (r.status === "fulfilled" && r.value.items.length > 0) {
+      channels.push(r.value.name);
+      for (const item of r.value.items) {
+        if (seen.has(item.videoId)) continue;
+        seen.add(item.videoId);
+        all.push(item);
+      }
+    }
+  }
+  all.sort((a, b) => Date.parse(b.published) - Date.parse(a.published));
+  return {
+    items: all.slice(0, 36),
+    channels,
+    fetchedAt,
+    fallback: all.length === 0,
+  };
+}
+
+export async function getCachedVideos(env: StatsEnv): Promise<VideosResult> {
+  const hit = memGet<VideosResult>("youtube_videos");
+  if (hit) return hit;
+  const d1 = await readD1Cache<VideosResult>(env, "youtube_videos");
+  if (d1 && Array.isArray(d1.items) && d1.items.length > 0) {
+    memSet("youtube_videos", d1);
+    return d1;
+  }
+  const live = await fetchLiveVideos();
+  memSet("youtube_videos", live);
+  return live;
+}
+
+// ---------- 10. IndexNow Auto-Ping ----------
 export async function getIndexNowMeta(env: StatsEnv): Promise<IndexNowMeta> {
   const d1 = await readD1Cache<IndexNowMeta>(env, "indexnow_meta");
   return d1 ?? { lastPingAt: null, lastPingCount: 0, lastPingStatus: null, knownIds: [] };
@@ -555,36 +1053,55 @@ export async function pingIndexNow(urls: string[]): Promise<number | null> {
 export async function refreshAllContent(env: StatsEnv): Promise<{
   freeGames: number;
   deals: number;
+  curatedDeals: number;
   recommendations: number;
   liveCodeSlugs: number;
   news: number;
+  epicArchive: number;
+  trendingSteam: number;
+  lootDrops: number;
+  videos: number;
   indexNowPinged: number;
   indexNowStatus: number | null;
 }> {
-  const [fg, deals, recs, codes, news, prevMeta] = await Promise.all([
+  const [fg, deals, recs, codes, news, trending, drops, videos, prevArchive, prevMeta] = await Promise.all([
     fetchLiveFreeGames(),
     fetchLiveDeals(),
     fetchLiveRecommendations(),
     fetchLiveCodes(),
     fetchLiveNews(),
+    fetchLiveTrendingSteam(),
+    fetchLiveLootDrops(),
+    fetchLiveVideos(),
+    readD1Cache<EpicArchiveResult>(env, "epic_archive"),
     getIndexNowMeta(env),
   ]);
 
-  const writes: Promise<boolean>[] = [];
-  if (!fg.fallback) writes.push(writeD1Cache(env, "free_games", fg));
-  if (!deals.fallback) writes.push(writeD1Cache(env, "deals", deals));
-  if (!recs.fallback) writes.push(writeD1Cache(env, "recommendations", recs));
+  const epicArchive = mergeEpicArchive(prevArchive, fg);
+
+  const writes: Promise<unknown>[] = [];
+  if (fg.games.length > 0) writes.push(writeD1Cache(env, "free_games", fg));
+  if (deals.deals.length > 0) writes.push(writeD1Cache(env, "deals", deals));
+  if (recs.games.length > 0) writes.push(writeD1Cache(env, "recommendations", recs));
   if (codes.games.length > 0) writes.push(writeD1Cache(env, "live_codes", codes));
-  if (!news.fallback) writes.push(writeD1Cache(env, "news", news));
+  if (news.items.length > 0) writes.push(writeD1Cache(env, "news", news));
+  if (epicArchive.items.length > 0) writes.push(writeD1Cache(env, "epic_archive", epicArchive));
+  if (trending.games.length > 0) writes.push(writeD1Cache(env, "trending_steam", trending));
+  if (drops.items.length > 0) writes.push(writeD1Cache(env, "loot_drops", drops));
+  if (videos.items.length > 0) writes.push(writeD1Cache(env, "youtube_videos", videos));
   await Promise.all(writes);
 
-  // Detect newly added IDs and ping IndexNow only when content actually changed.
+  // Detect new items for IndexNow (never ping /news since it is noindex)
   const prevSet = new Set(prevMeta.knownIds);
+  const curatedDeals = deals.deals.filter(isCuratedDeal);
   const currentIds: string[] = [
     ...fg.games.map((g) => g.id),
-    ...deals.deals.slice(0, 20).map((d) => d.id),
+    ...curatedDeals.slice(0, 60).map((d) => d.id),
+    ...drops.items.slice(0, 30).map((d) => d.id),
+    ...videos.items.slice(0, 20).map((v) => v.id),
     ...codes.games.flatMap((g) => g.active.map((c) => `code:${g.slug}:${c.code}`)),
   ];
+
   const changedUrls = new Set<string>();
   const newFree = fg.games.filter((g) => !prevSet.has(g.id));
   if (newFree.length > 0) {
@@ -592,12 +1109,23 @@ export async function refreshAllContent(env: StatsEnv): Promise<{
     changedUrls.add(`${SITE_URL}/free-games`);
     if (newFree.some((g) => /android|ios|mobile/i.test([g.store, ...g.platforms].join(" ")))) changedUrls.add(`${SITE_URL}/android`);
     if (newFree.some((g) => /steam/i.test([g.store, ...g.platforms].join(" ")))) changedUrls.add(`${SITE_URL}/free-games/steam`);
-    if (newFree.some((g) => /epic/i.test([g.store, ...g.platforms].join(" ")))) changedUrls.add(`${SITE_URL}/free-games/epic`);
+    if (newFree.some((g) => /epic/i.test([g.store, ...g.platforms].join(" ")))) {
+      changedUrls.add(`${SITE_URL}/free-games/epic`);
+      changedUrls.add(`${SITE_URL}/free-games/epic-next`);
+      changedUrls.add(`${SITE_URL}/free-games/epic-archive`);
+    }
   }
-  const newDeals = deals.deals.slice(0, 20).filter((d) => !prevSet.has(d.id));
+  const newDeals = curatedDeals.slice(0, 30).filter((d) => !prevSet.has(d.id));
   if (newDeals.length > 0) {
     changedUrls.add(`${SITE_URL}/`);
     changedUrls.add(`${SITE_URL}/deals`);
+    for (const d of newDeals.slice(0, 25)) changedUrls.add(`${SITE_URL}/deal/${d.slug}`);
+  }
+  if (drops.items.slice(0, 20).some((d) => !prevSet.has(d.id))) {
+    changedUrls.add(`${SITE_URL}/drops`);
+  }
+  if (videos.items.slice(0, 15).some((v) => !prevSet.has(v.id))) {
+    changedUrls.add(`${SITE_URL}/videos`);
   }
   for (const g of codes.games) {
     if (g.active.some((c) => !prevSet.has(`code:${g.slug}:${c.code}`))) {
@@ -605,9 +1133,12 @@ export async function refreshAllContent(env: StatsEnv): Promise<{
       changedUrls.add(`${SITE_URL}/codes/${g.slug}`);
     }
   }
-  if (prevMeta.knownIds.length === 0) {
-    // First-ever seed: submit core hubs once.
-    for (const p of ["/", "/free-games", "/android", "/deals", "/codes", "/recommendations", "/news", "/daily"]) {
+  if (prevMeta.knownIds.length === 0 || !prevSet.has("phase2-seeded")) {
+    for (const p of [
+      "/", "/free-games", "/free-games/epic-next", "/free-games/epic-archive",
+      "/android", "/deals", "/drops", "/videos", "/trending-free", "/steam-sale-countdown",
+      "/codes", "/recommendations", "/games/browser", "/games/low-spec-pc", "/daily",
+    ]) {
       changedUrls.add(`${SITE_URL}${p}`);
     }
   }
@@ -626,15 +1157,20 @@ export async function refreshAllContent(env: StatsEnv): Promise<{
     lastPingAt: pingAt,
     lastPingCount: pingCount,
     lastPingStatus: pingStatus,
-    knownIds: currentIds.slice(0, 600),
+    knownIds: ["phase2-seeded", ...currentIds].slice(0, 700),
   } satisfies IndexNowMeta);
 
   return {
     freeGames: fg.games.length,
     deals: deals.deals.length,
+    curatedDeals: curatedDeals.length,
     recommendations: recs.games.length,
     liveCodeSlugs: codes.liveUpdatedSlugs.length,
     news: news.items.length,
+    epicArchive: epicArchive.items.length,
+    trendingSteam: trending.games.length,
+    lootDrops: drops.items.length,
+    videos: videos.items.length,
     indexNowPinged: urlsToPing.length,
     indexNowStatus: pingStatus,
   };

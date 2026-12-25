@@ -117,7 +117,11 @@ test("daily trivia answers 5 questions and shares result", async () => {
   assert.equal(saved.answers.length, 5);
 });
 
-test("no JS errors on any page", async () => {
-  for (const path of ["/", "/codes", "/daily"]) await page(path);
+test("no JS errors on any page (including Phase 2 hubs)", async () => {
+  for (const path of ["/", "/codes", "/daily", "/drops", "/videos", "/trending-free", "/steam-sale-countdown", "/free-games/epic-next", "/free-games/epic-archive", "/games/browser"]) {
+    const p = await page(path);
+    const overflow = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    assert.equal(overflow, false, `horizontal overflow on ${path}`);
+  }
   assert.deepEqual(errors, []);
 });
