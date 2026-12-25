@@ -181,7 +181,14 @@ export type PlatformHub = "android" | "steam" | "epic" | "pc" | "console";
 export function filterFreeGamesByHub(games: FreeGame[], hub: PlatformHub): FreeGame[] {
   return games.filter((g) => {
     const hay = [g.store, ...g.platforms, g.title].join(" ").toLowerCase();
-    if (hub === "android") return /android|ios|mobile|google play|app store/.test(hay);
+    if (hub === "android") {
+      // Only real Android / iOS / mobile platform matches (never inferred from the title), and never
+      // cross-platform console packs (PlayStation / Xbox / Switch) that merely also list mobile.
+      const plats = g.platforms.join(" ").toLowerCase();
+      const mobile = /android|ios|mobile|google play|app store/.test(plats);
+      const console_ = /playstation|ps4|ps5|psn|xbox|nintendo|switch/.test(plats);
+      return mobile && !console_;
+    }
     if (hub === "steam") return /steam/.test(hay);
     if (hub === "epic") return /epic/.test(hay);
     if (hub === "console") return /playstation|ps4|ps5|psn|xbox|switch|nintendo/.test(hay);

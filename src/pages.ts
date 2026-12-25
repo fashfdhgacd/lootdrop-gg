@@ -131,8 +131,8 @@ ${o.body}
 
 export function alertsCta(): string {
   return `<section class="alerts" aria-labelledby="alerts-title">
-<div><h2 id="alerts-title">Get Free Game Alerts</h2><p>Be first to know when a new 100%-off game or redeem code drops. Telegram channel and Web Push alerts are coming soon.</p></div>
-<form id="alert-form"><input type="email" name="email" placeholder="Enter your email" aria-label="Email for alerts" autocomplete="email"><button class="btn btn-blue" type="submit">Notify me</button><p class="msg hidden" id="alert-msg" role="status"></p></form>
+<div><h2 id="alerts-title">Never miss a 100%-off drop</h2><p>Bookmark this tab for a 30-second daily check, or get an email when a new free game or code goes live. No spam.</p></div>
+<form id="alert-form"><input type="email" name="email" placeholder="Enter your email" aria-label="Email for alerts" autocomplete="email"><button class="btn btn-blue" type="submit">Send me free drops</button><p class="msg hidden" id="alert-msg" role="status"></p></form>
 </section>`;
 }
 
@@ -225,7 +225,7 @@ export function checkedLabel(iso: string = LAST_CHECKED): string {
 export function codesIndex(origin: string, games: GameCodes[] = GAMES, checkedAt: string = LAST_CHECKED): string {
   const total = games.reduce((n, g) => n + g.active.length, 0);
   const body = `
-<div class="page-head"><div><h1>Redeem Codes</h1><p class="sub">Pick a game for one-tap copyable codes. Active codes and free reward links are collected from public community trackers and labelled honestly.</p></div>
+<div class="page-head"><div><h1>Active Redeem Codes</h1><p class="sub">One-tap copy for Roblox, Genshin, Star Rail, MLBB, and more. Checked every 2 hours, zero made-up codes.</p></div>
 <div class="meta">${total} active · Last checked ${esc(checkedLabel(checkedAt))}</div></div>
 ${adSlot("top")}
 <div class="code-grid">${games.map(gameTile).join("")}</div>

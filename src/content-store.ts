@@ -4,6 +4,7 @@
 import { cleanTitle, fetchLiveFreeGames, getFreeGames, type FreeGame, type FreeGamesResult } from "./free-games";
 import { GAMES, LAST_CHECKED, type GameCodes, type CodeEntry } from "./data/codes";
 import type { StatsEnv } from "./stats";
+import { parseWikiCodes } from "./wiki-codes";
 
 export const INDEXNOW_KEY = "7f4a9c2e8b1d4f6a9e3c5b7d2a8f1e4c";
 export const SITE_HOST = "lootdrop.web.id";
@@ -568,7 +569,46 @@ function cleanReward(raw: unknown): string {
   return s || "In-game rewards";
 }
 
-export async function fetchLiveCodes(): Promise<LiveCodesResult> {
+
+// ---------- 4b. MediaWiki live code sync (free, no-auth JSON APIs) ----------
+interface WikiEndpoint {
+  slug: string;
+  url: string;
+  wiki: string;
+}
+
+const WIKI_CODE_ENDPOINTS: WikiEndpoint[] = [
+  { slug: "fisch", url: "https://fischipedia.org/w/api.php?action=parse&page=Codes&prop=wikitext&format=json", wiki: "Fischipedia" },
+  { slug: "dress-to-impress", url: "https://dti-dress-to-impress.fandom.com/api.php?action=parse&page=Codes&prop=wikitext&format=json", wiki: "Dress to Impress Wiki" },
+  { slug: "blox-fruits", url: "https://blox-fruits.fandom.com/api.php?action=parse&page=Codes&prop=wikitext&format=json", wiki: "Blox Fruits Wiki" },
+  { slug: "wuthering-waves", url: "https://wutheringwaves.wiki.gg/api.php?action=parse&page=Redemption_Code&prop=wikitext&format=json", wiki: "Wuthering Waves Wiki" },
+  { slug: "cookie-run-kingdom", url: "https://cookierunkingdom.fandom.com/api.php?action=parse&page=Coupon_Codes&prop=wikitext&format=json", wiki: "Cookie Run: Kingdom Wiki" },
+];
+
+export const WIKI_CODE_SLUGS = WIKI_CODE_ENDPOINTS.map((e) => e.slug);
+
+async function fetchWikiCodes(prev: LiveCodesResult | null): Promise<Map<string, { active: CodeEntry[]; expired: CodeEntry[]; wiki: string }>> {
+  const out = new Map<string, { active: CodeEntry[]; expired: CodeEntry[]; wiki: string }>();
+  await Promise.all(
+    WIKI_CODE_ENDPOINTS.map(async (ep) => {
+      try {
+        const json = await fetchJson(ep.url, 9000);
+        const wt = json?.parse?.wikitext?.["*"];
+        if (typeof wt !== "string" || wt.length < 50) throw new Error("no wikitext");
+        const parsed = parseWikiCodes(wt);
+        if (!parsed.foundActiveTable) throw new Error("no active table");
+        out.set(ep.slug, { active: parsed.active, expired: parsed.expired, wiki: ep.wiki });
+      } catch {
+        // Wiki timed out or changed layout: keep the last good live list from D1 if we have one.
+        const old = prev?.liveUpdatedSlugs?.includes(ep.slug) ? prev.games.find((g) => g.slug === ep.slug) : undefined;
+        if (old) out.set(ep.slug, { active: old.active, expired: old.expired, wiki: ep.wiki });
+      }
+    })
+  );
+  return out;
+}
+
+export async function fetchLiveCodes(prev: LiveCodesResult | null = null): Promise<LiveCodesResult> {
   const fetchedAt = new Date().toISOString();
   const liveMap = new Map<string, { active: CodeEntry[]; expired: CodeEntry[] }>();
   const liveUpdatedSlugs: string[] = [];
@@ -631,7 +671,20 @@ export async function fetchLiveCodes(): Promise<LiveCodesResult> {
     })
   );
 
+  const wikiMap = await fetchWikiCodes(prev);
+  for (const slug of wikiMap.keys()) liveUpdatedSlugs.push(slug);
+
   const games: GameCodes[] = GAMES.map((base) => {
+    const wiki = wikiMap.get(base.slug);
+    if (wiki) {
+      // Live wiki list fully replaces the seed list so stale seed codes never linger.
+      return {
+        ...base,
+        active: wiki.active,
+        expired: wiki.expired.length ? wiki.expired : base.expired.filter((e) => !wiki.active.some((a) => a.code.toUpperCase() === e.code.toUpperCase())),
+        sourceNote: `Auto-synced every 2 hours from the community ${wiki.wiki} code list. Only codes listed as active there are shown.`,
+      };
+    }
     const live = liveMap.get(base.slug);
     if (!live) return base;
     const seen = new Set(live.active.map((x) => x.code.toUpperCase()));
@@ -660,8 +713,11 @@ export async function getCachedCodes(env: StatsEnv): Promise<LiveCodesResult> {
   if (hit) return hit;
   const d1 = await readD1Cache<LiveCodesResult>(env, "live_codes");
   if (d1 && Array.isArray(d1.games) && d1.games.length > 0) {
-    memSet("live_codes", d1);
-    return d1;
+    const have = new Set(d1.games.map((g) => g.slug));
+    const missing = GAMES.filter((g) => !have.has(g.slug));
+    const merged = missing.length ? { ...d1, games: [...d1.games, ...missing] } : d1;
+    memSet("live_codes", merged);
+    return merged;
   }
   const fallback: LiveCodesResult = {
     games: GAMES,
@@ -953,6 +1009,134 @@ export async function getCachedLootDrops(env: StatsEnv): Promise<LootDropsResult
   return live;
 }
 
+
+// ---------- 8b. Live Twitch Drops campaigns (ttv-alerts public JSON, no auth) ----------
+export interface TwitchDropCampaign {
+  id: string;
+  game: string;
+  gameSlug: string;
+  campaign: string;
+  image: string;
+  boxArt: string;
+  rewardIcon: string;
+  rewards: string[];
+  rewardCount: number;
+  watchMinutes: number | null;
+  startAt: string | null;
+  endAt: string | null;
+  accountLinkUrl: string;
+  watchUrl: string;
+  detailsUrl: string;
+}
+
+export interface TwitchDropsResult {
+  campaigns: TwitchDropCampaign[];
+  gameCount: number;
+  fetchedAt: string;
+  sourceRefreshedAt: string | null;
+  fallback: boolean;
+}
+
+const TWITCH_DROPS_URL = "https://api.ttv-alerts.com/drops/campaigns";
+
+function httpsUrl(u: unknown): string {
+  const s = String(u ?? "").trim();
+  return /^https:\/\//i.test(s) ? s : "";
+}
+
+export function normalizeTwitchCampaigns(json: any, now = Date.now()): TwitchDropCampaign[] {
+  const list: any[] = Array.isArray(json?.campaigns) ? json.campaigns : Array.isArray(json) ? json : [];
+  const out: TwitchDropCampaign[] = [];
+  const seenIds = new Set<string>();
+  const seenKeys = new Set<string>();
+  for (const c of list) {
+    if (!c || String(c.status || "").toUpperCase() !== "ACTIVE") continue;
+    const end = Date.parse(c.endAt);
+    if (Number.isFinite(end) && end <= now) continue;
+    const start = Date.parse(c.startAt);
+    if (Number.isFinite(start) && start > now) continue;
+    const game = String(c.game?.name || "").trim();
+    const name = String(c.name || "").trim();
+    if (!game || !name) continue;
+    const id = String(c.id || `${game}-${name}`);
+    const key = `${game.toLowerCase()}|${name.toLowerCase()}|${c.startAt}|${c.endAt}`;
+    if (seenIds.has(id) || seenKeys.has(key)) continue;
+    seenIds.add(id);
+    seenKeys.add(key);
+    const drops: any[] = Array.isArray(c.drops) ? c.drops : [];
+    const rewards: string[] = [];
+    let rewardIcon = "";
+    const minutes: number[] = [];
+    for (const d of drops) {
+      const m = Number(d?.requiredMinutes);
+      if (Number.isFinite(m) && m > 0) minutes.push(m);
+      for (const rw of Array.isArray(d?.rewards) ? d.rewards : []) {
+        const rn = String(rw?.name || "").trim();
+        if (rn && !rewards.some((x) => x.toLowerCase() === rn.toLowerCase())) rewards.push(rn);
+        if (!rewardIcon) rewardIcon = httpsUrl(rw?.imageUrl);
+      }
+      if (!rewards.length && d?.name) rewards.push(String(d.name).trim());
+    }
+    const slug = String(c.game?.slug || "").trim();
+    const allowed: any[] = Array.isArray(c.channels?.allowed) ? c.channels.allowed : [];
+    const restricted = Boolean(c.channels?.isRestricted) && allowed.length > 0 && allowed[0]?.login;
+    const watchUrl = restricted
+      ? `https://www.twitch.tv/${encodeURIComponent(String(allowed[0].login))}`
+      : slug
+        ? `https://www.twitch.tv/directory/category/${encodeURIComponent(slug)}`
+        : "https://www.twitch.tv/drops/inventory";
+    out.push({
+      id,
+      game,
+      gameSlug: slug,
+      campaign: name,
+      image: httpsUrl(c.imageUrl) || httpsUrl(c.game?.boxArtUrl),
+      boxArt: httpsUrl(c.game?.boxArtUrl),
+      rewardIcon,
+      rewards: rewards.slice(0, 6),
+      rewardCount: Math.max(rewards.length, drops.length),
+      watchMinutes: minutes.length ? Math.min(...minutes) : null,
+      startAt: Number.isFinite(start) ? new Date(start).toISOString() : null,
+      endAt: Number.isFinite(end) ? new Date(end).toISOString() : null,
+      accountLinkUrl: httpsUrl(c.accountLinkUrl),
+      watchUrl,
+      detailsUrl: httpsUrl(c.webUrl),
+    });
+  }
+  // Ending soonest first keeps the page feeling fresh, but group nothing else.
+  return out.sort((a, b) => (a.endAt ? Date.parse(a.endAt) : Infinity) - (b.endAt ? Date.parse(b.endAt) : Infinity));
+}
+
+export async function fetchLiveTwitchDrops(): Promise<TwitchDropsResult> {
+  const fetchedAt = new Date().toISOString();
+  try {
+    const raw = await fetchJson(TWITCH_DROPS_URL, 12000);
+    const campaigns = normalizeTwitchCampaigns(raw);
+    return {
+      campaigns,
+      gameCount: new Set(campaigns.map((c) => c.game.toLowerCase())).size,
+      fetchedAt,
+      sourceRefreshedAt: typeof raw?.refreshedAt === "string" ? raw.refreshedAt : null,
+      fallback: campaigns.length === 0,
+    };
+  } catch {
+    return { campaigns: [], gameCount: 0, fetchedAt, sourceRefreshedAt: null, fallback: true };
+  }
+}
+
+export async function getCachedTwitchDrops(env: StatsEnv): Promise<TwitchDropsResult> {
+  const hit = memGet<TwitchDropsResult>("twitch_drops");
+  if (hit) return hit;
+  const d1 = await readD1Cache<TwitchDropsResult>(env, "twitch_drops");
+  if (d1 && Array.isArray(d1.campaigns) && d1.campaigns.length > 0) {
+    memSet("twitch_drops", d1);
+    return d1;
+  }
+  const live = await fetchLiveTwitchDrops();
+  memSet("twitch_drops", live);
+  return live;
+}
+
 // ---------- 9. Official YouTube Gaming Trailers (Free YouTube RSS) ----------
 const YOUTUBE_FEEDS: { name: string; channelId: string }[] = [
   { name: "PlayStation", channelId: "UC-2Y8dQb0S6DtpxNgAKoJKA" },
@@ -1071,18 +1255,20 @@ export async function refreshAllContent(env: StatsEnv): Promise<{
   epicArchive: number;
   trendingSteam: number;
   lootDrops: number;
+  twitchDrops: number;
   videos: number;
   indexNowPinged: number;
   indexNowStatus: number | null;
 }> {
-  const [fg, deals, recs, codes, news, trending, drops, videos, prevArchive, prevMeta] = await Promise.all([
+  const [fg, deals, recs, codes, news, trending, drops, twitch, videos, prevArchive, prevMeta] = await Promise.all([
     fetchLiveFreeGames(),
     fetchLiveDeals(),
     fetchLiveRecommendations(),
-    fetchLiveCodes(),
+    fetchLiveCodes(await readD1Cache<LiveCodesResult>(env, "live_codes")),
     fetchLiveNews(),
     fetchLiveTrendingSteam(),
     fetchLiveLootDrops(),
+    fetchLiveTwitchDrops(),
     fetchLiveVideos(),
     readD1Cache<EpicArchiveResult>(env, "epic_archive"),
     getIndexNowMeta(env),
@@ -1099,6 +1285,7 @@ export async function refreshAllContent(env: StatsEnv): Promise<{
   if (epicArchive.items.length > 0) writes.push(writeD1Cache(env, "epic_archive", epicArchive));
   if (trending.games.length > 0) writes.push(writeD1Cache(env, "trending_steam", trending));
   if (drops.items.length > 0) writes.push(writeD1Cache(env, "loot_drops", drops));
+  if (twitch.campaigns.length > 0) writes.push(writeD1Cache(env, "twitch_drops", twitch));
   if (videos.items.length > 0) writes.push(writeD1Cache(env, "youtube_videos", videos));
   await Promise.all(writes);
 
@@ -1148,7 +1335,7 @@ export async function refreshAllContent(env: StatsEnv): Promise<{
     for (const p of [
       "/", "/free-games", "/free-games/epic-next", "/free-games/epic-archive",
       "/android", "/deals", "/drops", "/videos", "/trending-free", "/steam-sale-countdown",
-      "/codes", "/recommendations", "/games/browser", "/games/low-spec-pc", "/daily",
+      "/codes", "/codes/fisch", "/codes/cookie-run-kingdom", "/recommendations", "/games/browser", "/games/low-spec-pc", "/daily",
     ]) {
       changedUrls.add(`${SITE_URL}${p}`);
     }
@@ -1181,6 +1368,7 @@ export async function refreshAllContent(env: StatsEnv): Promise<{
     epicArchive: epicArchive.items.length,
     trendingSteam: trending.games.length,
     lootDrops: drops.items.length,
+    twitchDrops: twitch.campaigns.length,
     videos: videos.items.length,
     indexNowPinged: urlsToPing.length,
     indexNowStatus: pingStatus,

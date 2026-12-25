@@ -9,6 +9,7 @@ import {
   getCachedNews,
   getCachedEpicArchive,
   getCachedTrendingSteam,
+  getCachedTwitchDrops,
   getCachedLootDrops,
   getCachedVideos,
   refreshAllContent,
@@ -144,7 +145,10 @@ export async function handle(request: Request, env: Env = {}, ctx?: Ctx): Promis
   if (path === "/steam-sale-countdown") {
     return html(steamSaleCountdownPage(await getCachedDeals(env), origin), 200, "public, max-age=900");
   }
-  if (path === "/drops") return html(dropsPage(await getCachedLootDrops(env), origin));
+  if (path === "/drops") {
+    const [loot, twitch] = await Promise.all([getCachedLootDrops(env), getCachedTwitchDrops(env)]);
+    return html(dropsPage(loot, origin, twitch));
+  }
   if (path === "/videos") return html(videosPage(await getCachedVideos(env), origin));
   if (path === "/recommendations") return html(recommendationsPage(await getCachedRecommendations(env), origin), 200, "public, max-age=1800");
   if (path.startsWith("/games/")) {

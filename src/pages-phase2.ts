@@ -11,6 +11,8 @@ import type {
   EpicArchiveResult,
   LootDropItem,
   LootDropsResult,
+  TwitchDropCampaign,
+  TwitchDropsResult,
   TrendingSteamGame,
   TrendingSteamResult,
   VideoItem,
@@ -391,7 +393,26 @@ function dropCard(d: LootDropItem): string {
     `</div></article>`;
 }
 
-export function dropsPage(data: LootDropsResult, origin: string): string {
+
+function twitchCard(c: TwitchDropCampaign): string {
+  const ends = c.endAt ? `<span class="ends" data-ends="${esc(c.endAt)}">${esc(fmtDate(c.endAt))}</span>` : "";
+  const rewardText = c.rewards.length ? c.rewards.slice(0, 3).join(", ") + (c.rewardCount > 3 ? ` +${c.rewardCount - 3} more` : "") : `${c.rewardCount} reward${c.rewardCount === 1 ? "" : "s"}`;
+  const watch = c.watchMinutes ? `<span class="badge">Watch ${c.watchMinutes >= 60 && c.watchMinutes % 60 === 0 ? `${c.watchMinutes / 60} hr` : `${c.watchMinutes} min`}${c.rewardCount > 1 ? "+" : ""}</span>` : "";
+  const link = c.accountLinkUrl && !/^https:\/\/(www\.)?twitch\.tv\/?$/i.test(c.accountLinkUrl)
+    ? `<a class="twitch-link" href="${esc(c.accountLinkUrl)}" target="_blank" rel="nofollow noopener">Link account ↗</a>`
+    : "";
+  return `<article class="card twitch-card">` +
+    `<div class="thumb twitch-thumb">${imgTag(c.image, `${c.game} Twitch Drops`, 'loading="lazy" decoding="async" width="460" height="215"', c.boxArt)}<span class="off-deal twitch-badge">TWITCH DROPS</span></div>` +
+    `<div class="card-body">` +
+    `<div class="store-line"><span class="store-name">${esc(displayTitle(c.game))}</span>${ends}</div>` +
+    `<h3>${esc(c.campaign)}</h3>` +
+    `<p class="rec-desc">${esc(rewardText)}</p>` +
+    `<div class="badges">${watch}<span class="badge">${c.rewardCount} reward${c.rewardCount === 1 ? "" : "s"}</span></div>` +
+    `<div class="twitch-actions"><a class="btn btn-claim" href="${esc(c.watchUrl)}" target="_blank" rel="nofollow noopener">Watch on Twitch</a>${link}</div>` +
+    `</div></article>`;
+}
+
+export function dropsPage(data: LootDropsResult, origin: string, twitch?: TwitchDropsResult): string {
   const filters: [string, string][] = [
     ["pc", "PC"],
     ["steam", "Steam"],
@@ -405,10 +426,22 @@ export function dropsPage(data: LootDropsResult, origin: string): string {
     .concat(filters.filter(([k]) => count(k) > 0).map(([k, label]) => `<button class="chip" data-filter="${k}" aria-pressed="false">${label} <small>${count(k)}</small></button>`))
     .join("");
 
+  const tc = twitch?.campaigns ?? [];
+  const now = Date.now();
+  const liveTwitch = tc.filter((c) => !c.endAt || Date.parse(c.endAt) > now);
+  const twitchGames = new Set(liveTwitch.map((c) => c.game.toLowerCase())).size;
+  const twitchSection = liveTwitch.length
+    ? `<section class="section twitch-section" id="twitch-drops"><div class="section-head"><h2>Active Twitch Drops</h2><a class="view-all" href="https://www.twitch.tv/drops/inventory" target="_blank" rel="nofollow noopener">Twitch inventory →</a></div>` +
+      `<p class="section-intro"><b>${liveTwitch.length}</b> active Twitch Drops campaigns across <b>${twitchGames}</b> games. Link your game account, watch a drops-enabled stream, and claim the rewards. Synced every 2 hours.</p>` +
+      `<div class="grid twitch-grid">${liveTwitch.map(twitchCard).join("")}</div></section>`
+    : `<section class="section twitch-section" id="twitch-drops"><div class="section-head"><h2>Active Twitch Drops</h2></div><div class="notice">Twitch Drops campaigns are refreshing — check back in a few minutes.</div></section>`;
+
   const body = [
-    `<div class="page-head"><div><h1>Free In-Game Loot, DLC &amp; Drops</h1><p class="sub">Claim active free skins, DLC packs, cosmetics, bundles, and platform/Twitch drops across PC, Steam, PlayStation, Xbox, and Mobile. Auto-synced every 2 hours.</p></div><div class="meta">${data.items.length} active drops · Updated ${esc(utcStamp(data.fetchedAt))}</div></div>`,
+    `<div class="page-head"><div><h1>Free In-Game Loot, DLC &amp; Drops</h1><p class="sub">Claim active free skins, DLC packs, cosmetics, bundles, and platform/Twitch drops across PC, Steam, PlayStation, Xbox, and Mobile. Auto-synced every 2 hours.</p></div><div class="meta">${liveTwitch.length} Twitch Drops · ${data.items.length} loot giveaways · Updated ${esc(utcStamp(twitch?.fetchedAt || data.fetchedAt))}</div></div>`,
     `<div class="hub-pills" aria-label="Loot hubs"><a class="hub-pill on" href="/drops">Free Loot &amp; Drops</a><a class="hub-pill" href="/free-games">Full Free Games</a><a class="hub-pill" href="/codes">Redeem Codes</a><a class="hub-pill" href="/videos">Gaming Trailers</a></div>`,
     adSlot("top"),
+    twitchSection,
+    `<section class="section"><div class="section-head"><h2>Free In-Game Loot &amp; DLC Giveaways</h2></div></section>`,
     `<div class="filters" role="group" aria-label="Filter loot by platform">${chips}</div>`,
     data.items.length
       ? `<div class="grid" id="free-grid">${data.items.map(dropCard).join("")}</div>`

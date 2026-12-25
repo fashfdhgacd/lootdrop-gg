@@ -16,6 +16,45 @@ import {
 } from "./content-store";
 import { alertsCta, dailyCards, displayTitle, esc, fmtDate, freeGameFilterChips, platformTokens, gameCard, gameTile, imgTag, layout, sortFreeGames } from "./pages";
 
+
+/** Normalized game title key so the same game sold by several stores collapses to one card. */
+export function dealTitleKey(title: string): string {
+  return String(title ?? "")
+    .toLowerCase()
+    .replace(/['’™®©]/g, "")
+    .replace(/[^a-z0-9]+/g, "")
+    || "game";
+}
+
+const dealPrice = (d: DealItem) => Number(String(d.salePrice).replace(/[^0-9.]/g, "")) || 9999;
+
+/**
+ * One card per unique game title. Keeps the cheapest offer; ties go to the bigger discount.
+ * Other store offers are preserved on the kept deal (for the /deal/:slug price comparison).
+ */
+export function dedupeDealsByTitle(deals: DealItem[]): DealItem[] {
+  const best = new Map<string, DealItem>();
+  const order: string[] = [];
+  for (const d of deals) {
+    const k = dealTitleKey(d.title);
+    const prev = best.get(k);
+    if (!prev) { best.set(k, d); order.push(k); continue; }
+    const better = dealPrice(d) < dealPrice(prev) || (dealPrice(d) === dealPrice(prev) && d.savingsPct > prev.savingsPct);
+    const keep = better ? d : prev;
+    const drop = better ? prev : d;
+    const others = [...(keep.otherStores || [])];
+    const candidates = [
+      { storeName: drop.storeName, storeId: drop.storeId, salePrice: drop.salePrice, normalPrice: drop.normalPrice, savingsPct: drop.savingsPct, dealUrl: drop.dealUrl },
+      ...(drop.otherStores || []),
+    ];
+    for (const o of candidates) {
+      if (o.storeId !== keep.storeId && !others.some((x) => x.storeId === o.storeId)) others.push(o);
+    }
+    best.set(k, { ...keep, otherStores: others.slice(0, 6) });
+  }
+  return order.map((k) => best.get(k)!);
+}
+
 function utcStamp(iso: string): string {
   return new Date(iso).toLocaleString("en-US", {
     month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC", hour12: false,
@@ -81,30 +120,31 @@ export function homePage(
   const steamPick = games.find((g) => /steam/.test(platformTokens(g)));
   if (steamPick && !shown.some((g) => /steam/.test(platformTokens(g)))) shown[shown.length - 1] = steamPick;
   const totalCodes = codes.games.reduce((n, g) => n + g.active.length, 0);
-  const topDeals = deals.deals.slice(0, 8);
+  const uniqueDeals = dedupeDealsByTitle(deals.deals);
+  const topDeals = uniqueDeals.slice(0, 8);
   const topRecs = recs.games.slice(0, 8);
   const topNews = news.items.slice(0, 6);
   const sections: string[] = [
-    `<div class="page-head"><div><h1>Free Games, Big Deals &amp; Live Redeem Codes</h1><p class="sub">Your automated daily hub for 100%-off PC &amp; Android games, 70–95% Steam discounts, live redeem codes, free-to-play picks, gaming news, and daily challenges.</p></div><div class="meta">Updated ${esc(utcStamp(fg.fetchedAt))}</div></div>`,
+    `<div class="page-head"><div><h1>Grab today's 100%-off games before they expire</h1><p class="sub">Official Steam, Epic, and mobile freebies, 70-95% PC deals, and active redeem codes. Synced every 2 hours, official stores only.</p></div><div class="meta">Updated ${esc(utcStamp(fg.fetchedAt))}</div></div>`,
     `<div class="hero-stats"><a class="hero-stat" href="/free-games"><b>${fg.games.length}</b> Free Games</a><a class="hero-stat" href="/android"><b>${androidGames.length}</b> Android &amp; Mobile</a><a class="hero-stat" href="/deals"><b>${deals.deals.length}</b> Big Deals</a><a class="hero-stat" href="/codes"><b>${totalCodes}</b> Active Codes</a><a class="hero-stat" href="/recommendations"><b>${recs.games.length}</b> Free-to-Play Picks</a><a class="hero-stat" href="/drops"><b>Live</b> Loot &amp; Drops</a><a class="hero-stat" href="/trending-free"><b>Live</b> Steam Charts</a></div>`,
     adSlot("top"),
-    `<section class="section"><div class="section-head"><h2>Free Games Today</h2><a class="view-all" href="/free-games">All ${fg.games.length} free games →</a></div><nav class="hub-pills" aria-label="Platform hubs"><a class="hub-pill" href="/free-games/steam">Steam</a><a class="hub-pill" href="/free-games/epic">Epic Games</a><a class="hub-pill" href="/free-games/epic-next">Epic Countdown</a><a class="hub-pill" href="/android">Android &amp; Mobile</a><a class="hub-pill" href="/drops">Loot &amp; Drops</a><a class="hub-pill" href="/steam-sale-countdown">Steam Sale</a><a class="hub-pill" href="/videos">Trailers</a></nav><div class="filters" role="group" aria-label="Filter by platform">${freeGameFilterChips(shown)}</div><div class="grid" id="free-grid">${shown.map(gameCard).join("")}</div><p class="meta hidden" id="filter-empty">No free games on this platform right now.</p></section>`,
+    `<section class="section"><div class="section-head"><h2>Free Games Today</h2><a class="view-all" href="/free-games">All ${fg.games.length} free games →</a></div><p class="section-intro">Claim and keep these 100%-off Epic and Steam drops before the timer runs out.</p><nav class="hub-pills" aria-label="Platform hubs"><a class="hub-pill" href="/free-games/steam">Steam</a><a class="hub-pill" href="/free-games/epic">Epic Games</a><a class="hub-pill" href="/free-games/epic-next">Epic Countdown</a><a class="hub-pill" href="/android">Android &amp; Mobile</a><a class="hub-pill" href="/drops">Loot &amp; Drops</a><a class="hub-pill" href="/steam-sale-countdown">Steam Sale</a><a class="hub-pill" href="/videos">Trailers</a></nav><div class="filters" role="group" aria-label="Filter by platform">${freeGameFilterChips(shown)}</div><div class="grid" id="free-grid">${shown.map(gameCard).join("")}</div><p class="meta hidden" id="filter-empty">No free games on this platform right now.</p></section>`,
   ];
   if (androidGames.length) {
     sections.push(`<section class="section"><div class="section-head"><h2>Android &amp; Mobile Freebies</h2><a class="view-all" href="/android">All Android picks →</a></div><div class="grid">${androidGames.slice(0, 4).map(gameCard).join("")}</div></section>`);
   }
   if (topDeals.length) {
-    sections.push(`<section class="section"><div class="section-head"><h2>Big PC &amp; Steam Deals (Up to 95% Off)</h2><a class="view-all" href="/deals">All ${deals.deals.length} deals →</a></div><div class="grid">${topDeals.map(dealCard).join("")}</div></section>`);
+    sections.push(`<section class="section"><div class="section-head"><h2>Big PC &amp; Steam Deals (Up to 95% Off)</h2><a class="view-all" href="/deals">All ${uniqueDeals.length} deals →</a></div><div class="grid">${topDeals.map(dealCard).join("")}</div></section>`);
   }
   sections.push(adSlot("infeed"));
-  sections.push(`<section class="section"><div class="section-head"><h2>Trending Redeem Codes</h2><a class="view-all" href="/codes">All ${codes.games.length} games →</a></div><div class="code-grid">${codes.games.slice(0, 6).map(gameTile).join("")}</div><p class="meta" style="margin-top:8px">${totalCodes} active codes and reward links · Auto-synced every 2 hours.</p></section>`);
+  sections.push(`<section class="section"><div class="section-head"><h2>Trending Redeem Codes</h2><a class="view-all" href="/codes">All ${codes.games.length} games →</a></div><p class="section-intro">Tap a game to copy active reward codes in one click. Synced every 2 hours.</p><div class="code-grid">${codes.games.slice(0, 6).map(gameTile).join("")}</div><p class="meta" style="margin-top:8px">${totalCodes} active codes and reward links · Auto-synced every 2 hours.</p></section>`);
   if (topRecs.length) {
     sections.push(`<section class="section"><div class="section-head"><h2>Top Free-to-Play Recommendations</h2><a class="view-all" href="/recommendations">Browse all ${recs.games.length} games →</a></div><div class="hub-pills">${GENRES.map((g) => `<a class="hub-pill" href="/games/${g.slug}">${esc(g.name)}</a>`).join("")}</div><div class="grid">${topRecs.map(recCard).join("")}</div></section>`);
   }
   if (topNews.length) {
     sections.push(`<section class="section"><div class="section-head"><h2>Latest Gaming News &amp; Updates</h2><a class="view-all" href="/news">All ${news.items.length} headlines →</a></div><div class="news-grid">${topNews.map(newsCard).join("")}</div></section>`);
   }
-  sections.push(`<section class="section"><div class="section-head"><h2>Daily Gamer Challenges</h2><a class="view-all" href="/daily">Play all →</a></div>${dailyCards()}</section>`);
+  sections.push(`<section class="section"><div class="section-head"><h2>Daily Gamer Challenges</h2><a class="view-all" href="/daily">Play all →</a></div><p class="section-intro">Three 60-second mini-games that reset at 00:00 UTC. Come back daily to keep your streak.</p>${dailyCards()}</section>`);
   sections.push(alertsCta());
   return layout({
     title: "LootDrop — Free Games Today, Android Freebies, Steam Deals & Live Redeem Codes",
@@ -229,6 +269,7 @@ export function platformHubPage(
 }
 
 export function dealsPage(data: DealsResult, origin: string): string {
+  data = { ...data, deals: dedupeDealsByTitle(data.deals) };
   const storeCounts = new Map<string, number>();
   for (const d of data.deals) storeCounts.set(d.storeName, (storeCounts.get(d.storeName) || 0) + 1);
   const topStores = Array.from(storeCounts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 7);
