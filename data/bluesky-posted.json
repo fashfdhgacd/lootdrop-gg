@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 1,
+  "runs": 2,
   "posts": [
     {
       "at": "2026-12-25T14:29:40.044Z",
@@ -10,6 +10,16 @@
       "keys": [
         "gp-3328",
         "gp-3251"
+      ]
+    },
+    {
+      "at": "2026-12-25T20:12:19.420Z",
+      "theme": "deals",
+      "url": "https://bsky.app/profile/lootdropdeals.bsky.social/post/3n5jfsiqzla2o",
+      "title": "Best Steam & PC Game Deals Today – December 25, 2026",
+      "keys": [
+        "/deal/suicide-squad-kill-the-justice-league-315210",
+        "/deal/sea-of-stars-sunset-edition-1244090"
       ]
     }
   ]
