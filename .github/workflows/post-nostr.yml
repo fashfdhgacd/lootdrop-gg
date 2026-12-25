@@ -1,0 +1,54 @@
+# LootDrop (https://lootdrop.web.id) clean gaming auto-poster: Nostr.
+# Rotates Free Games -> Top Deals -> Redeem Codes -> Twitch Drops. Reads only public lootdrop.web.id pages.
+# 100% separate from any other site. State data/nostr-posted.json is committed with [skip ci].
+name: LootDrop Nostr post
+
+on:
+  schedule:
+    - cron: "25 4,16 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run: build and print the post, send nothing"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lootdrop-post-nostr
+  cancel-in-progress: false
+
+jobs:
+  post:
+    if: ${{ github.ref == 'refs/heads/main' || inputs.dry_run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'main' || github.sha }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Post one LootDrop Nostr update
+        env:
+          LOOTDROP_NOSTR_PRIVATE_KEY: ${{ secrets.LOOTDROP_NOSTR_PRIVATE_KEY }}
+        run: node scripts/post-nostr.mjs ${{ inputs.dry_run && '--dry-run' || '' }}
+
+      - name: Commit state (only if changed)
+        if: ${{ always() && !inputs.dry_run }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add data/nostr-posted.json
+          git diff --cached --quiet && { echo "No changes."; exit 0; }
+          git commit -m "chore: LootDrop Nostr post state ($(date -u '+%Y-%m-%d %H:%M') UTC) [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep 10
+          done
+          exit 1
