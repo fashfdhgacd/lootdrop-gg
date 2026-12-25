@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "lootdrop-gg",
+  "main": "src/index.ts",
+  "account_id": "1ef0240f16747fd792f70e13c29790e0",
+  "compatibility_date": "2026-10-26",
+  "workers_dev": true,
+  "triggers": {
+    "crons": ["17 */2 * * *"]
+  },
+  "observability": { "enabled": true }
+}

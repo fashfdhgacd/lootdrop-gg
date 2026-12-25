@@ -1,0 +1,108 @@
+// Smoke + unit tests. Run the worker first (npm run dev) or set BASE_URL to the deployed URL.
+import { test, before } from "node:test";
+import assert from "node:assert/strict";
+import { build } from "esbuild";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const BASE = process.env.BASE_URL || "http://127.0.0.1:8797";
+
+async function loadModule(entry) {
+  const dir = mkdtempSync(join(tmpdir(), "ld-"));
+  const out = join(dir, "mod.mjs");
+  await build({ entryPoints: [entry], bundle: true, format: "esm", outfile: out, logLevel: "silent" });
+  return import(out);
+}
+
+test("routes return 200", async () => {
+  for (const p of ["/", "/free-games", "/codes", "/codes/genshin-impact", "/codes/blox-fruits", "/codes/brawl-stars", "/daily", "/daily/emoji", "/daily/reaction", "/daily/trivia", "/sitemap.xml", "/robots.txt", "/assets/app.css", "/assets/app.js", "/api/free-games"]) {
+    const r = await fetch(BASE + p);
+    assert.equal(r.status, 200, p);
+  }
+  assert.equal((await fetch(BASE + "/does-not-exist")).status, 404);
+  assert.equal((await fetch(BASE + "/codes/not-a-game")).status, 404);
+});
+
+test("home shows real free games with posters and FREE price", async () => {
+  const html = await (await fetch(BASE + "/")).text();
+  const cards = html.match(/class="card"/g) || [];
+  assert.ok(cards.length >= 1, "expected free game cards");
+  assert.match(html, /class="free">FREE/);
+  assert.match(html, /Claim Free/);
+  assert.match(html, /<img src="https:\/\//);
+  const api = await (await fetch(BASE + "/api/free-games")).json();
+  assert.ok(api.games.length >= 1);
+  for (const g of api.games) {
+    assert.ok(g.title && !/giveaway/i.test(g.title), "clean title: " + g.title);
+    assert.ok(/^https:\/\//.test(g.url), "claim url");
+  }
+});
+
+test("codes pages have copy buttons, labels, how-to and JSON-LD", async () => {
+  const idx = await (await fetch(BASE + "/codes")).text();
+  const slugs = [...idx.matchAll(/href="\/codes\/([a-z0-9-]+)"/g)].map((m) => m[1]);
+  assert.ok(new Set(slugs).size >= 10, "10 games in hub");
+  for (const s of new Set(slugs)) {
+    const html = await (await fetch(BASE + "/codes/" + s)).text();
+    assert.match(html, /data-copy="/, s);
+    assert.match(html, /How to Redeem/, s);
+    assert.match(html, /Last checked/, s);
+    assert.match(html, /application\/ld\+json/, s);
+    assert.match(html, /Community-listed/, s);
+    assert.doesNotMatch(html, />Verified</, s);
+  }
+});
+
+test("sitemap and robots", async () => {
+  const sm = await (await fetch(BASE + "/sitemap.xml")).text();
+  assert.match(sm, /<urlset/);
+  assert.match(sm, /\/codes\/genshin-impact/);
+  const rb = await (await fetch(BASE + "/robots.txt")).text();
+  assert.match(rb, /Sitemap: .*\/sitemap\.xml/);
+});
+
+test("normalizers + fallback", async () => {
+  const fg = await loadModule("src/free-games.ts");
+  assert.equal(fg.cleanTitle("Best Plumber (IndieGala) Giveaway"), "Best Plumber");
+  assert.equal(fg.cleanTitle("Dwarven Realms (Steam) Key Giveaway"), "Dwarven Realms");
+  const gp = fg.normalizeGamerPower([
+    { id: 1, title: "Cool Game (Steam) Giveaway", worth: "$9.99", image: "https://img/x.jpg", platforms: "PC, Steam", end_date: "2026-12-31 23:59:00", status: "Active", type: "Game", open_giveaway_url: "https://x" },
+    { id: 2, title: "Old (Steam) Giveaway", status: "Expired", type: "Game" },
+  ]);
+  assert.equal(gp.length, 1);
+  assert.equal(gp[0].store, "Steam");
+  assert.equal(gp[0].endDate, "2026-12-31T23:59:00.000Z");
+  const epic = fg.normalizeEpic({ data: { Catalog: { searchStore: { elements: [
+    { id: "a", title: "Epic Freebie", productSlug: "epic-freebie", keyImages: [{ type: "OfferImageWide", url: "https://e/img.jpg" }], price: { totalPrice: { originalPrice: 1999, currencyCode: "USD" } },
+      promotions: { promotionalOffers: [{ promotionalOffers: [{ startDate: "2026-12-20T16:00:00.000Z", endDate: "2026-12-27T16:00:00.000Z", discountSetting: { discountPercentage: 0 } }] }], upcomingPromotionalOffers: [] } },
+    { id: "b", title: "Mystery Game 10", productSlug: "[]", urlSlug: "mystery-10", promotions: { promotionalOffers: [], upcomingPromotionalOffers: [{ promotionalOffers: [{ startDate: "2026-12-27T16:00:00.000Z", endDate: "2026-12-28T16:00:00.000Z", discountSetting: { discountPercentage: 0 } }] }] } },
+  ] } } } }, Date.parse("2026-12-25T00:00:00Z"));
+  assert.equal(epic.current.length, 1);
+  assert.equal(epic.current[0].worth, "$19.99");
+  assert.equal(epic.upcoming.length, 1);
+  assert.equal(epic.upcoming[0].title, "Mystery Game");
+  assert.equal(epic.upcoming[0].url, "https://store.epicgames.com/en-US/p/mystery-10");
+  const merged = fg.mergeGames(gp, epic.current);
+  assert.equal(merged.length, 2);
+
+  // Live fetch with both sources failing -> snapshot fallback, never throws.
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => { throw new Error("offline"); };
+  try {
+    const res = await fg.fetchLiveFreeGames();
+    assert.equal(res.fallback, true);
+    assert.ok(res.games.length > 0);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test("daily banks are big enough and well formed", async () => {
+  const e = await loadModule("src/data/emoji.ts");
+  const t = await loadModule("src/data/trivia.ts");
+  assert.ok(e.EMOJI_PUZZLES.length >= 60);
+  assert.equal(new Set(e.EMOJI_PUZZLES.map((p) => p.answer)).size, e.EMOJI_PUZZLES.length);
+  assert.ok(t.TRIVIA.length >= 60);
+  for (const q of t.TRIVIA) { assert.equal(q.options.length, 4); assert.ok(q.answer >= 0 && q.answer < 4); }
+});
