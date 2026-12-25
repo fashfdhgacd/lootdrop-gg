@@ -1,0 +1,54 @@
+# LootDrop (https://lootdrop.web.id) clean gaming auto-poster: Rentry.
+# One run = ONE English gaming roundup, rotating themes: Free PC & Console Games ->
+# Best Steam & PC Game Deals -> Roblox & Gacha Redeem Codes -> Twitch Drops & Free Loot.
+# Reads only public https://lootdrop.web.id pages/JSON (no Cloudflare KV / Durable Objects).
+# 100% separate from any other site. State data/rentry-posted.json is committed with [skip ci].
+name: LootDrop Rentry post
+
+on:
+  schedule:
+    - cron: "45 5,17 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run: build and print the roundup, post nothing"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lootdrop-post-rentry
+  cancel-in-progress: false
+
+jobs:
+  post:
+    if: ${{ github.ref == 'refs/heads/main' || inputs.dry_run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'main' || github.sha }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Post one LootDrop Rentry roundup
+        run: node scripts/post-rentry.mjs ${{ inputs.dry_run && '--dry-run' || '' }}
+
+      - name: Commit state (only if changed)
+        if: ${{ always() && !inputs.dry_run }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add data/rentry-posted.json
+          git diff --cached --quiet && { echo "No changes."; exit 0; }
+          git commit -m "chore: LootDrop Rentry post state ($(date -u '+%Y-%m-%d %H:%M') UTC) [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep 10
+          done
+          exit 1
