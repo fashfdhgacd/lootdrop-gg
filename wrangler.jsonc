@@ -8,5 +8,13 @@
   "triggers": {
     "crons": ["17 */2 * * *"]
   },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Owner stats (/pemilik). D1 only: no KV writes, no Durable Objects.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "lootdrop-stats",
+      "database_id": "50b7fd2d-66cf-4633-ab81-51bf4d145113"
+    }
+  ]
 }

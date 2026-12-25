@@ -367,7 +367,7 @@ export function sitemap(origin: string): string {
 }
 
 export function robots(origin: string): string {
-  return `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`;
+  return `User-agent: *\nAllow: /\nDisallow: /pemilik\nDisallow: /api/\n\nSitemap: ${origin}/sitemap.xml\n`;
 }
 
 export const FAVICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#1f6feb"/><path d="M10 8h5v11h8v5H10z" fill="#fff"/><circle cx="23" cy="10" r="3" fill="#4ade80"/></svg>`;

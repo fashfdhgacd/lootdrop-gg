@@ -7,8 +7,12 @@ import {
   freeGamesPage, codesIndex, codesGamePage, dailyIndex, emojiPage, reactionPage, triviaPage,
   notFound, sitemap, robots, FAVICON, SITE_ORIGIN,
 } from "./pages";
+import { handleTrack, pruneOldEvents, type StatsEnv } from "./stats";
+import { handlePemilik } from "./pemilik";
 
-export interface Env {}
+export interface Env extends StatsEnv {}
+
+interface Ctx { waitUntil(p: Promise<unknown>): void }
 
 const HTML = "text/html; charset=utf-8";
 
@@ -28,7 +32,7 @@ function asset(body: string, type: string): Response {
   return new Response(body, { headers: { "Content-Type": type, "Cache-Control": "public, max-age=3600" } });
 }
 
-export async function handle(request: Request): Promise<Response> {
+export async function handle(request: Request, env: Env = {}, ctx?: Ctx): Promise<Response> {
   const url = new URL(request.url);
   if (url.hostname === "www.lootdrop.web.id") {
     return Response.redirect(SITE_ORIGIN + url.pathname + url.search, 301);
@@ -36,6 +40,15 @@ export async function handle(request: Request): Promise<Response> {
   // Canonical host for SEO tags, sitemap and robots, whichever host served the request.
   const origin = SITE_ORIGIN;
   let path = url.pathname.replace(/\/+$/, "") || "/";
+
+  if (path === "/api/track") return handleTrack(request, env, ctx);
+
+  if (path === "/pemilik" || path.startsWith("/pemilik/") || path === "/api/pemilik/stats") {
+    const res = await handlePemilik(request, env, path);
+    if (res) return res;
+    return new Response("Not Found", { status: 404, headers: { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store" } });
+  }
+
   if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method Not Allowed", { status: 405 });
 
   if (path === "/assets/app.css") return asset(CSS, "text/css; charset=utf-8");
@@ -65,9 +78,10 @@ export async function handle(request: Request): Promise<Response> {
 }
 
 export default {
-  fetch: (request: Request) => handle(request),
-  // Cron: refresh the free-games cache every 2 hours.
-  async scheduled(_event: unknown, _env: Env, ctx: { waitUntil(p: Promise<unknown>): void }) {
+  fetch: (request: Request, env: Env, ctx: Ctx) => handle(request, env, ctx),
+  // Cron: refresh the free-games cache every 2 hours, then prune old analytics rows in D1.
+  async scheduled(_event: unknown, env: Env, ctx: Ctx) {
     ctx.waitUntil(getFreeGames({ force: true }));
+    ctx.waitUntil(pruneOldEvents(env).catch(() => {}));
   },
 };

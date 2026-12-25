@@ -106,3 +106,32 @@ test("daily banks are big enough and well formed", async () => {
   assert.ok(t.TRIVIA.length >= 60);
   for (const q of t.TRIVIA) { assert.equal(q.options.length, 4); assert.ok(q.answer >= 0 && q.answer < 4); }
 });
+
+test("/pemilik is 200, noindex, no-store and shows the login form when signed out", async () => {
+  const r = await fetch(BASE + "/pemilik");
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get("x-robots-tag") || "", /noindex/);
+  assert.match(r.headers.get("cache-control") || "", /no-store/);
+  const html = await r.text();
+  assert.match(html, /Masuk panel/);
+  assert.doesNotMatch(html, /monetag|popunder/i);
+});
+
+test("/api/pemilik/stats rejects unauthenticated requests", async () => {
+  const r = await fetch(BASE + "/api/pemilik/stats");
+  assert.equal(r.status, 401);
+  assert.match(r.headers.get("cache-control") || "", /no-store/);
+  const bad = await fetch(BASE + "/pemilik/login", { method: "POST", body: new URLSearchParams({ password: "definitely-wrong-" + Date.now() }), redirect: "manual" });
+  assert.equal(bad.status, 401);
+  assert.equal(bad.headers.get("set-cookie"), null);
+});
+
+test("/api/track accepts a valid beacon and rejects junk", async () => {
+  const ua = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36";
+  const ok = await fetch(BASE + "/api/track", { method: "POST", headers: { "User-Agent": ua, "Content-Type": "text/plain", Origin: BASE }, body: JSON.stringify({ t: "pv", p: "/", r: "" }) });
+  assert.equal(ok.status, 204);
+  const junk = await fetch(BASE + "/api/track", { method: "POST", headers: { "User-Agent": ua, Origin: BASE }, body: "not json" });
+  assert.equal(junk.status, 400);
+  const js = await (await fetch(BASE + "/assets/app.js")).text();
+  assert.match(js, /\/api\/track/);
+});

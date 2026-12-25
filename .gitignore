@@ -4,3 +4,4 @@ dist/
 .research/
 .dev.vars
 *.log
+.pemilik-access.txt
