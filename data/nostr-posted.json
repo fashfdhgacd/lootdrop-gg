@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 1,
+  "runs": 2,
   "posts": [
     {
       "at": "2026-12-25T14:28:19.959Z",
@@ -15,6 +15,21 @@
         "gp-3887",
         "gp-3716",
         "gp-3316"
+      ]
+    },
+    {
+      "at": "2026-12-25T21:26:06.971Z",
+      "theme": "deals",
+      "event": "43feb5c7145cc4eab8844c06673cbbfb03f90edadcd48bbed3f0749b0e4e0a69",
+      "relays": 3,
+      "title": "Best Steam & PC Game Deals Today – December 25, 2026",
+      "keys": [
+        "/deal/suicide-squad-kill-the-justice-league-315210",
+        "/deal/sea-of-stars-sunset-edition-1244090",
+        "/deal/the-incredible-adventures-of-van-helsing-anthology-75825",
+        "/deal/f-i-s-h-1572270",
+        "/deal/lego-star-wars-the-skywalker-saga-galactic-edition-785847",
+        "/deal/middle-earth-the-shadow-bundle-648168"
       ]
     }
   ],
