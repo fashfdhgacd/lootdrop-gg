@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 3,
+  "runs": 4,
   "posts": [
     {
       "at": "2026-12-25T14:29:35.299Z",
@@ -48,6 +48,22 @@
         "/codes/zenless-zone-zero",
         "/codes/mobile-legends",
         "/codes/free-fire"
+      ]
+    },
+    {
+      "at": "2026-12-26T15:38:57.532Z",
+      "theme": "drops",
+      "message": "1586407983414255839",
+      "title": "Active Twitch Drops & Free In-Game Loot – December 26, 2026",
+      "keys": [
+        "twitch:Sea of Thieves|Support a Streamer 2026",
+        "twitch:Mobile Dungeon|MD Drops Set 4",
+        "twitch:Modern Warships|Zero-G Frost Event",
+        "twitch:World of Tanks|Santa Mailand",
+        "twitch:Old School RuneScape|OSRS Nostalgia Campaign",
+        "twitch:The Quinfall|December Drops",
+        "twitch:Dark and Darker|EA Season 11 Holiday Hunt",
+        "twitch:World of Tanks|FrostyDaki"
       ]
     }
   ]
