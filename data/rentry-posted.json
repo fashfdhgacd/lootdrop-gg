@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 3,
+  "runs": 4,
   "posts": [
     {
       "at": "2026-12-25T14:22:44.304Z",
@@ -60,6 +60,26 @@
         "/codes/clash-royale",
         "/codes/fisch",
         "/codes/cookie-run-kingdom"
+      ]
+    },
+    {
+      "at": "2026-12-26T21:06:02.133Z",
+      "theme": "drops",
+      "url": "https://rentry.co/39tu3i8e",
+      "title": "Active Twitch Drops & Free In-Game Loot – December 26, 2026",
+      "keys": [
+        "twitch:Stalzone|Winter 2027, Week 3",
+        "twitch:Smite 2|Dec Week 4 - Atlas",
+        "twitch:Mir Tankov|#2 Новый год 2027",
+        "twitch:World of Tanks Console|Happy Holidays!",
+        "twitch:Freestyle Football 2|Launch Drops: Pre-Season",
+        "twitch:The Outlast Trials|Project Cerberus",
+        "twitch:Shakes and Fidget|S&F Drops 1/3",
+        "twitch:World of Warships|15.11 Christmas CC Drops",
+        "twitch:Nioh 3|Chijiko Badge",
+        "twitch:Legend of YMIR|LOY DROPS_ALL (26_DEC)",
+        "twitch:Gray Zone Warfare|Winter Drops - Stage 8",
+        "twitch:World of Tanks|Marťa Claus"
       ]
     }
   ]
