@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 3,
+  "runs": 4,
   "posts": [
     {
       "at": "2026-12-25T14:28:19.959Z",
@@ -45,6 +45,21 @@
         "/codes/honkai-star-rail",
         "/codes/wuthering-waves",
         "/codes/zenless-zone-zero"
+      ]
+    },
+    {
+      "at": "2026-12-26T20:15:08.849Z",
+      "theme": "drops",
+      "event": "841b7bd967e734178176ca8fd28ba6f0207dbca1a2256a2d86a2766198d2aa71",
+      "relays": 3,
+      "title": "Active Twitch Drops & Free In-Game Loot – December 26, 2026",
+      "keys": [
+        "twitch:Elden Ring|St. Trina ELDEN RING",
+        "twitch:EVE Online|Winter Nexus Drop 5",
+        "twitch:Doomsday: Last Survivors|Twitch Drops",
+        "twitch:UFL|Dec #4",
+        "twitch:Brawlhalla|Brawl Comm. Celebration",
+        "twitch:Super Animal Royale|SAR RGB Drops"
       ]
     }
   ],
