@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 4,
+  "runs": 5,
   "posts": [
     {
       "at": "2026-12-25T14:29:35.299Z",
@@ -64,6 +64,22 @@
         "twitch:The Quinfall|December Drops",
         "twitch:Dark and Darker|EA Season 11 Holiday Hunt",
         "twitch:World of Tanks|FrostyDaki"
+      ]
+    },
+    {
+      "at": "2026-12-26T20:47:08.918Z",
+      "theme": "free",
+      "message": "1586485541057200130",
+      "title": "Free PC & Console Games Today – December 26, 2026",
+      "keys": [
+        "gp-3346",
+        "gp-3917",
+        "gp-3697",
+        "gp-2204",
+        "gp-3877",
+        "gp-3915",
+        "gp-3555",
+        "gp-3595"
       ]
     }
   ]
