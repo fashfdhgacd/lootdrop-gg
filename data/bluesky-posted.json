@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 3,
+  "runs": 4,
   "posts": [
     {
       "at": "2026-12-25T14:29:40.044Z",
@@ -30,6 +30,16 @@
       "keys": [
         "/codes/blox-fruits",
         "/codes/dress-to-impress"
+      ]
+    },
+    {
+      "at": "2026-12-26T19:07:14.554Z",
+      "theme": "drops",
+      "url": "https://bsky.app/profile/lootdropdeals.bsky.social/post/3n5lsn2as5b2o",
+      "title": "Active Twitch Drops & Free In-Game Loot – December 26, 2026",
+      "keys": [
+        "twitch:Rust|Rustmas 2026",
+        "twitch:Doomsday: Last Survivors|Twitch Drops"
       ]
     }
   ]
