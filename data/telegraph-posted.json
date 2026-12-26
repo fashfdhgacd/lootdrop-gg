@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 3,
+  "runs": 4,
   "posts": [
     {
       "at": "2026-12-25T14:22:40.485Z",
@@ -60,6 +60,26 @@
         "/codes/clash-royale",
         "/codes/fisch",
         "/codes/cookie-run-kingdom"
+      ]
+    },
+    {
+      "at": "2026-12-26T19:26:14.654Z",
+      "theme": "drops",
+      "url": "https://telegra.ph/Active-Twitch-Drops--Free-In-Game-Loot--December-26-2026-12-26",
+      "title": "Active Twitch Drops & Free In-Game Loot – December 26, 2026",
+      "keys": [
+        "twitch:Rise Online World|Mobile Drop 261",
+        "twitch:Rust|Rustmas 2026",
+        "twitch:Don't Starve Together|Skittering Bird Trap",
+        "twitch:NTE: Neverness to Everness|NTE Twitch Drops Event",
+        "twitch:Honkai: Star Rail|V4.8 Honkai: Star Rail",
+        "twitch:Marvel Rivals|2026 Grand Finals IV",
+        "twitch:Stream Arena RPG|Gift Back Cosmetics",
+        "twitch:Doomsday: Last Survivors|Twitch Drops",
+        "twitch:Blue Protocol: Star Resonance|Season 4 Special Drops",
+        "twitch:Mir Korabley|Lestakorabli - 26.12 #4",
+        "twitch:Naraka: Bladepoint|JS2 Weekly 12.21",
+        "twitch:Nioh 3|Chijiko Badge"
       ]
     }
   ]
