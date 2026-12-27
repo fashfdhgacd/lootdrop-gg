@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 6,
+  "runs": 7,
   "posts": [
     {
       "at": "2026-12-25T14:29:35.299Z",
@@ -96,6 +96,22 @@
         "/deal/bioshock-128",
         "/deal/il-2-sturmovik-1946-15320",
         "/deal/dishonored-complete-collection-170108"
+      ]
+    },
+    {
+      "at": "2026-12-27T16:01:44.984Z",
+      "theme": "codes",
+      "message": "1586776106982314015",
+      "title": "Working Roblox & Gacha Redeem Codes – December 27, 2026",
+      "keys": [
+        "/codes/brawl-stars",
+        "/codes/clash-royale",
+        "/codes/fisch",
+        "/codes/cookie-run-kingdom",
+        "/codes/blox-fruits",
+        "/codes/mobile-legends",
+        "/codes/dress-to-impress",
+        "/codes/honkai-star-rail"
       ]
     }
   ]
