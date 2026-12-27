@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 4,
+  "runs": 5,
   "posts": [
     {
       "at": "2026-12-25T14:22:40.485Z",
@@ -80,6 +80,26 @@
         "twitch:Mir Korabley|Lestakorabli - 26.12 #4",
         "twitch:Naraka: Bladepoint|JS2 Weekly 12.21",
         "twitch:Nioh 3|Chijiko Badge"
+      ]
+    },
+    {
+      "at": "2026-12-27T10:18:28.400Z",
+      "theme": "free",
+      "url": "https://telegra.ph/Free-PC--Console-Games-Today--December-27-2026-12-27",
+      "title": "Free PC & Console Games Today – December 27, 2026",
+      "keys": [
+        "gp-3917",
+        "gp-3909",
+        "gp-3911",
+        "gp-3697",
+        "gp-3555",
+        "gp-3861",
+        "gp-3771",
+        "gp-3912",
+        "gp-3386",
+        "gp-3340",
+        "gp-3553",
+        "gp-3914"
       ]
     }
   ]
