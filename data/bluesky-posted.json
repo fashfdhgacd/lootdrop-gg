@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 4,
+  "runs": 5,
   "posts": [
     {
       "at": "2026-12-25T14:29:40.044Z",
@@ -40,6 +40,16 @@
       "keys": [
         "twitch:Rust|Rustmas 2026",
         "twitch:Doomsday: Last Survivors|Twitch Drops"
+      ]
+    },
+    {
+      "at": "2026-12-27T09:28:09.228Z",
+      "theme": "free",
+      "url": "https://bsky.app/profile/lootdropdeals.bsky.social/post/3n5ncqhxu232f",
+      "title": "Free PC & Console Games Today – December 27, 2026",
+      "keys": [
+        "gp-3913",
+        "gp-3676"
       ]
     }
   ]
