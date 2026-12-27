@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 5,
+  "runs": 6,
   "posts": [
     {
       "at": "2026-12-25T14:28:19.959Z",
@@ -75,6 +75,21 @@
         "gp-3915",
         "gp-3886",
         "gp-3346"
+      ]
+    },
+    {
+      "at": "2026-12-27T20:51:44.519Z",
+      "theme": "deals",
+      "event": "d8c929846bd41055b21012fb630447b01cd2bb3fa549361d6239d74ab7e1d8b7",
+      "relays": 4,
+      "title": "Best Steam & PC Game Deals Today – December 27, 2026",
+      "keys": [
+        "/deal/hogwarts-legacy-990080",
+        "/deal/astroneer-361420",
+        "/deal/spyro-reignited-trilogy-996580",
+        "/deal/hitman-world-of-assassination-1659040",
+        "/deal/remnant-ii-1282100",
+        "/deal/stellaris-281990"
       ]
     }
   ],
