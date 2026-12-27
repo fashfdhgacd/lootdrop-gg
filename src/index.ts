@@ -29,6 +29,7 @@ import {
 } from "./pages-phase2";
 import { handleTrack, pruneOldEvents, type StatsEnv } from "./stats";
 import { handlePemilik } from "./pemilik";
+import { aboutPage, privacyPage } from "./pages-info";
 
 export interface Env extends StatsEnv {}
 
@@ -166,6 +167,8 @@ export async function handle(request: Request, env: Env = {}, ctx?: Ctx): Promis
     const game = codes.games.find((g) => g.slug === slug);
     if (game) return html(codesGamePage(game, origin, codes.games, codes.fetchedAt), 200, "public, max-age=1800");
   }
+  if (path === "/about") return html(aboutPage(origin), 200, "public, max-age=3600");
+  if (path === "/privacy") return html(privacyPage(origin), 200, "public, max-age=3600");
   if (path === "/daily") return html(dailyIndex(origin), 200, "public, max-age=1800");
   if (path === "/daily/emoji") return html(emojiPage(origin), 200, "public, max-age=1800");
   if (path === "/daily/reaction") return html(reactionPage(origin), 200, "public, max-age=1800");

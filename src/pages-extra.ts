@@ -277,7 +277,8 @@ export function dealsPage(data: DealsResult, origin: string): string {
     .concat(topStores.map(([s, c]) => `<button class="chip" data-filter="${esc(s.toLowerCase())}" aria-pressed="false">${esc(s)} <small>${c}</small></button>`))
     .join("");
   const body = [
-    `<div class="page-head"><div><h1>Big PC &amp; Steam Deals (70–95% Off)</h1><p class="sub">Top-rated PC game discounts under $20, sorted by deal rating and savings percentage via CheapShark. Updated automatically every 2 hours.</p></div><div class="meta">${data.deals.length} live deals · Updated ${esc(utcStamp(data.fetchedAt))}</div></div>`,
+    `<div class="page-head"><div><h1>Big PC &amp; Steam Deals (50–95% Off)</h1><p class="sub">PC game discounts of 50% or more, ${data.source === "steam" ? "from the Steam Store specials list" : "compared across PC stores via CheapShark"}. Updated automatically every 2 hours.</p></div><div class="meta">${data.deals.length} live deals · Updated ${esc(utcStamp(data.fetchedAt))}</div></div>`,
+    data.deals.length === 0 ? `<div class="notice">${data.stale ? "Deal sources are temporarily unavailable and the last saved list is too old to show, so deals are hidden until fresh prices are available." : "No deals are available right now. The list refreshes automatically."} Meanwhile, see <a href="/free-games">today's free games</a>.</div>` : data.fallback ? '<div class="notice">Deal sources are briefly unavailable, so this is the last saved list from the time shown above.</div>' : "",
     adSlot("top"),
     `<div class="filters" role="group" aria-label="Filter deals by store">${chips}</div>`,
     `<div class="grid" id="free-grid">${data.deals.map(dealCard).join("")}</div>`,

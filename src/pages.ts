@@ -122,7 +122,7 @@ ${o.body}
 </main>
 <footer><div class="wrap foot">
 <div>© ${new Date().getUTCFullYear()} LootDrop · Free games, redeem codes and daily gamer challenges.<br>Game names and artwork belong to their owners. LootDrop links to official stores only.</div>
-<nav aria-label="Footer"><a href="/free-games">Free Games</a><a href="/free-games/epic-next">Epic Countdown</a><a href="/free-games/epic-archive">Epic Archive</a><a href="/android">Android</a><a href="/deals">Deals</a><a href="/steam-sale-countdown">Steam Sale</a><a href="/drops">Drops</a><a href="/codes">Codes</a><a href="/recommendations">Games</a><a href="/games/browser">Browser Games</a><a href="/games/low-spec-pc">Low-Spec PC</a><a href="/trending-free">Trending Steam</a><a href="/videos">Videos</a><a href="/news">News</a><a href="/daily">Daily</a><a href="/rss.xml">RSS</a><a href="/sitemap.xml">Sitemap</a></nav>
+<nav aria-label="Footer"><a href="/free-games">Free Games</a><a href="/free-games/epic-next">Epic Countdown</a><a href="/free-games/epic-archive">Epic Archive</a><a href="/android">Android</a><a href="/deals">Deals</a><a href="/steam-sale-countdown">Steam Sale</a><a href="/drops">Drops</a><a href="/codes">Codes</a><a href="/recommendations">Games</a><a href="/games/browser">Browser Games</a><a href="/games/low-spec-pc">Low-Spec PC</a><a href="/trending-free">Trending Steam</a><a href="/videos">Videos</a><a href="/news">News</a><a href="/daily">Daily</a><a href="/rss.xml">RSS</a><a href="/sitemap.xml">Sitemap</a><a href="/about">About</a><a href="/privacy">Privacy</a></nav>
 </div></footer>
 <script src="/assets/app.js" defer></script>
 </body>
@@ -130,9 +130,10 @@ ${o.body}
 }
 
 export function alertsCta(): string {
+  // The email form had no backend, so it is replaced by a bookmark reminder (no data collected).
   return `<section class="alerts" aria-labelledby="alerts-title">
-<div><h2 id="alerts-title">Never miss a 100%-off drop</h2><p>Bookmark this tab for a 30-second daily check, or get an email when a new free game or code goes live. No spam.</p></div>
-<form id="alert-form"><input type="email" name="email" placeholder="Enter your email" aria-label="Email for alerts" autocomplete="email"><button class="btn btn-blue" type="submit">Send me free drops</button><p class="msg hidden" id="alert-msg" role="status"></p></form>
+<div><h2 id="alerts-title">Never miss a 100%-off drop</h2><p>Bookmark this page for a 30-second daily check. Free games, deals and codes refresh automatically every 2 hours.</p></div>
+<div><a class="btn btn-blue" href="/rss.xml">Follow via RSS</a></div>
 </section>`;
 }
 
@@ -190,6 +191,19 @@ ${adSlot("top")}
 <p class="meta hidden" id="filter-empty">No free games on this platform right now.</p>
 ${upcoming}
 ${adSlot("infeed")}
+<section class="section"><div class="section-head"><h2>How free game giveaways work</h2></div>
+<div class="side-box prose-box">
+<p>Most "free" games on this page are limited-time promotions: a store drops the price to 100% off for a few days, and anyone who claims the game during that window keeps it in their library. Others are free-to-play games or free DLC, which stay free but may only give a bonus item. The end date on each card, when the store provides one, is the deadline to claim.</p>
+<ul>
+<li><b>Epic Games Store</b> usually gives away one or more games every Thursday at 15:00 UTC. See the <a href="/free-games/epic-next">Epic countdown</a> for what is coming next and the <a href="/free-games/epic-archive">Epic archive</a> for past giveaways.</li>
+<li><b>Steam</b> occasionally runs limited-time free promotions on paid games, listed under <a href="/free-games/steam">Steam free games</a>. Free-to-play games are not giveaways; you can see which are popular on <a href="/trending-free">Trending Steam</a>.</li>
+<li><b>Mobile</b> offers are usually free copies or in-app gifts for Android or iOS, collected on the <a href="/android">Android &amp; Mobile</a> page.</li>
+</ul>
+<p>Claiming needs a free account with the store. Check the platform badges on each card before you claim, because a Steam key cannot be used on Epic and some offers are region-locked. LootDrop lists offers from public giveaway feeds and links out to claim them; it does not sell or host game files.</p>
+<p class="meta">List last updated ${esc(updated)} UTC. Sources are checked every 2 hours.</p>
+</div></section>
+<section class="section"><div class="section-head"><h2>More free stuff</h2></div>
+<div class="hub-pills" aria-label="Related pages"><a class="hub-pill" href="/drops">Free loot &amp; Twitch drops</a><a class="hub-pill" href="/deals">Big PC &amp; Steam deals</a><a class="hub-pill" href="/codes">Redeem codes</a><a class="hub-pill" href="/games/browser">Free browser games</a><a class="hub-pill" href="/games/low-spec-pc">Free low-spec PC games</a></div></section>
 <section class="section"><div class="section-head"><h2>Latest Redeem Codes</h2><a href="/codes">All codes →</a></div>
 <div class="code-grid">${GAMES.slice(0, 5).map(gameTile).join("")}</div>
 <p class="meta" style="margin-top:8px">${totalCodes} codes and reward links across ${GAMES.length} games.</p></section>
@@ -229,6 +243,13 @@ export function codesIndex(origin: string, games: GameCodes[] = GAMES, checkedAt
 <div class="meta">${total} active · Last checked ${esc(checkedLabel(checkedAt))}</div></div>
 ${adSlot("top")}
 <div class="code-grid">${games.map(gameTile).join("")}</div>
+<section class="section"><div class="side-box prose-box"><h2>How redeem codes work</h2>
+<p>Redeem codes are short text codes that game publishers release for events, updates, livestreams or milestones. Entering one in the game or on the publisher's official redemption page gives a small reward, such as in-game currency, items or cosmetics. Most codes can be used once per account, and many expire or only work in certain regions.</p>
+<p>Each game page lists the codes community trackers currently show as active, the reward when it is known, and step-by-step redemption instructions with a link to the official redemption page where one exists. Brawl Stars and Clash Royale use official reward links instead of typed codes.</p>
+<p>Codes are case-sensitive in some games, so use the Copy button instead of typing. Never enter a code on a site that asks for your game password; official redemption pages only ask you to sign in with the game's own login.</p>
+<p class="meta">Last checked ${esc(checkedLabel(checkedAt))}. Lists are refreshed every 2 hours.</p>
+<p>Also see <a href="/free-games">free games today</a>, <a href="/drops">free loot and Twitch drops</a> and <a href="/daily/trivia">daily gaming trivia</a>.</p>
+</div></section>
 <section class="section"><div class="side-box prose-box"><h2>How we label codes</h2><p><span class="tag community">Community-listed</span> means public code trackers listed the code as working on the date shown. LootDrop does not redeem codes itself, so a code can still fail if it expired, was already used, or is region-locked. We never publish made-up codes.</p></div></section>
 ${alertsCta()}`;
   return layout({
@@ -272,6 +293,9 @@ ${adSlot("top")}
 <div class="table-wrap"><table class="codes"><thead><tr><th>${g.kind === "link" ? "Reward" : "Code"}</th><th>${g.kind === "link" ? "Type" : "Reward"}</th><th>Status</th><th></th></tr></thead>
 <tbody>${g.active.map((e) => codeRow(e, g.kind)).join("")}</tbody></table></div>
 <p class="meta" style="margin-top:8px">${esc(g.sourceNote)}</p></section>
+<section class="section"><div class="side-box prose-box"><h2>About ${esc(g.name)} ${noun}</h2>
+<p>${esc(g.name)} is published by ${esc(g.publisher)} and is available on ${esc(g.platform.replace(/\s*·\s*/g, ", "))}. ${g.kind === "link" ? "Rewards are claimed through official links rather than typed codes." : "Codes are released by the publisher and shared publicly; this page collects the ones community trackers list as active."} When we last checked on ${esc(checkedLabel(checkedAt))}, ${g.active.length} ${noun} ${g.active.length === 1 ? "was" : "were"} listed as active${g.expired.length ? ` and ${g.expired.length} older ${g.expired.length === 1 ? "entry was" : "entries were"} listed as expired` : ""}.</p>
+<p>If a code fails, check that it has not expired, that you have not already redeemed it on this account, and that it is valid in your region. The steps on the right show where to enter it. You can also browse <a href="/codes">all redeem codes</a> or <a href="/free-games">today's free games</a>.</p></div></section>
 ${g.expired.length ? `<section class="section"><div class="section-head"><h2>Expired Codes</h2></div><div class="table-wrap"><table class="codes expired"><tbody>${g.expired.map((e) => codeRow(e, g.kind, true)).join("")}</tbody></table></div></section>` : ""}
 ${adSlot("infeed")}
 <section class="section"><div class="section-head"><h2>FAQ</h2></div>${faq.map((f) => `<details class="faq"><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join("")}</section>
@@ -453,6 +477,8 @@ export function sitemap(origin: string, dynamic?: { deals?: DealItem[]; recs?: R
     "/daily/emoji",
     "/daily/reaction",
     "/daily/trivia",
+    "/about",
+    "/privacy",
     ...curatedDealPaths,
   ]));
   const today = new Date().toISOString().slice(0, 10);

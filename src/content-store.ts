@@ -47,6 +47,10 @@ export interface DealsResult {
   deals: DealItem[];
   fetchedAt: string;
   fallback: boolean;
+  /** Which source produced the list. */
+  source?: "cheapshark" | "steam";
+  /** True when every source failed and the saved copy was too old to show. */
+  stale?: boolean;
 }
 
 export interface RecommendedGame {
@@ -171,6 +175,9 @@ export interface IndexNowMeta {
   lastPingCount: number;
   lastPingStatus: number | null;
   knownIds: string[];
+  pendingUrls?: string[];
+  backoffUntil?: string | null;
+  consecutiveFailures?: number;
 }
 
 export interface GenreDef {
@@ -427,7 +434,7 @@ function normalizeDeal(d: any, storeMap: Record<string, string>): DealItem {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export async function fetchLiveDeals(): Promise<DealsResult> {
+export async function fetchCheapSharkDeals(): Promise<DealsResult> {
   const storeMap: Record<string, string> = { ...DEFAULT_STORES };
   const rawAll: any[] = [];
   // Fetch sequentially with a short pause so CheapShark does not 429 burst requests from Worker IPs.
@@ -450,7 +457,7 @@ export async function fetchLiveDeals(): Promise<DealsResult> {
     if (page < 2) await sleep(450);
   }
   if (rawAll.length === 0) {
-    return { deals: [], fetchedAt: new Date().toISOString(), fallback: true };
+    return { deals: [], fetchedAt: new Date().toISOString(), fallback: true, source: "cheapshark" };
   }
 
   const bySlug = new Map<string, DealItem>();
@@ -490,24 +497,132 @@ export async function fetchLiveDeals(): Promise<DealsResult> {
   }
 
   const deals = Array.from(bySlug.values()).slice(0, 150);
-  return { deals, fetchedAt: new Date().toISOString(), fallback: deals.length === 0 };
+  return { deals, fetchedAt: new Date().toISOString(), fallback: deals.length === 0, source: "cheapshark" };
 }
+
+// ---------- 2b. Steam Store specials fallback ----------
+// CheapShark started answering Worker/datacenter requests with a Cloudflare bot challenge (HTTP 403),
+// which froze the deals cache. Steam's own public specials search is used when CheapShark fails.
+const STEAM_SPECIALS_URL = "https://store.steampowered.com/search/results/?query&count=50&specials=1&cc=us&l=english&start=";
+
+function decodeEntities(s: string): string {
+  return s
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+}
+
+export function parseSteamSpecials(htmlText: string): DealItem[] {
+  const out: DealItem[] = [];
+  const rowRe = /<a href="https:\/\/store\.steampowered\.com\/app\/(\d+)\/[^"]*"([\s\S]*?)<\/a>/g;
+  let m: RegExpExecArray | null;
+  while ((m = rowRe.exec(htmlText))) {
+    const appId = m[1];
+    const body = m[2];
+    const title = decodeEntities((body.match(/<span class="title">([^<]*)<\/span>/) || [])[1] || "").trim();
+    const discount = Number((body.match(/data-discount="(\d+)"/) || [])[1] || 0);
+    const original = ((body.match(/discount_original_price">([^<]*)</) || [])[1] || "").trim();
+    const final = ((body.match(/discount_final_price">([^<]*)</) || [])[1] || "").trim();
+    if (!title || !appId || discount < 50 || !original || !final) continue;
+    const rv = body.match(/data-tooltip-html="([^&<]*?)&lt;br&gt;(\d+)% of the ([\d,]+)/);
+    out.push({
+      id: `steam-${appId}`,
+      slug: makeDealSlug(title, appId),
+      gameId: "",
+      steamAppId: appId,
+      title,
+      salePrice: decodeEntities(final),
+      normalPrice: decodeEntities(original),
+      savingsPct: discount,
+      storeName: "Steam",
+      storeId: "1",
+      dealUrl: `https://store.steampowered.com/app/${appId}/`,
+      thumb: `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appId}/header.jpg`,
+      metacriticScore: 0,
+      steamRatingText: rv ? decodeEntities(rv[1]).trim() : "",
+      steamRatingPercent: rv ? Number(rv[2]) : 0,
+      steamRatingCount: rv ? Number(rv[3].replace(/,/g, "")) : 0,
+      dealRating: "0",
+      releaseDate: null,
+    });
+  }
+  return out;
+}
+
+export async function fetchSteamSpecialDeals(): Promise<DealsResult> {
+  const bySlug = new Map<string, DealItem>();
+  for (const start of [0, 50, 100]) {
+    try {
+      const text = await fetchText(STEAM_SPECIALS_URL + start, 9000);
+      for (const d of parseSteamSpecials(text)) if (!bySlug.has(d.slug)) bySlug.set(d.slug, d);
+    } catch {
+      break;
+    }
+  }
+  const deals = Array.from(bySlug.values())
+    .sort((a, b) => b.savingsPct - a.savingsPct || b.steamRatingPercent - a.steamRatingPercent)
+    .slice(0, 150);
+  return { deals, fetchedAt: new Date().toISOString(), fallback: deals.length === 0, source: "steam" };
+}
+
+/** CheapShark first (multi-store comparison); Steam Store specials when CheapShark is blocked or empty. */
+export async function fetchLiveDeals(): Promise<DealsResult> {
+  const cs = await fetchCheapSharkDeals().catch((): DealsResult => ({ deals: [], fetchedAt: new Date().toISOString(), fallback: true }));
+  if (cs.deals.length > 0) return cs;
+  const steam = await fetchSteamSpecialDeals().catch((): DealsResult => ({ deals: [], fetchedAt: new Date().toISOString(), fallback: true }));
+  if (steam.deals.length > 0) return steam;
+  return { deals: [], fetchedAt: new Date().toISOString(), fallback: true };
+}
+
+/** Deals older than this are never shown as live (cron runs every 2 hours). */
+export const DEALS_MAX_AGE_MS = 8 * 3600 * 1000;
+/** When the saved copy is older than this, try a live refresh while serving the request (no D1 write). */
+const DEALS_REFRESH_AFTER_MS = 3 * 3600 * 1000;
+
+export function dealsAgeMs(d: { fetchedAt?: string } | null, now = Date.now()): number {
+  const t = d?.fetchedAt ? Date.parse(d.fetchedAt) : NaN;
+  return Number.isFinite(t) ? now - t : Number.POSITIVE_INFINITY;
+}
+
+function fixDealSlugs(d: DealsResult): DealsResult {
+  return {
+    ...d,
+    deals: d.deals.map((x) => (x.slug ? x : { ...x, slug: makeDealSlug(x.title, x.steamAppId, x.gameId) })),
+  };
+}
+
+let dealsRefreshInFlight: Promise<DealsResult> | null = null;
 
 export async function getCachedDeals(env: StatsEnv): Promise<DealsResult> {
   const hit = memGet<DealsResult>("deals");
-  if (hit) return hit;
-  const d1 = await readD1Cache<DealsResult>(env, "deals");
-  if (d1 && Array.isArray(d1.deals) && d1.deals.length > 0) {
-    const fixed: DealsResult = {
-      ...d1,
-      deals: d1.deals.map((d) => (d.slug ? d : { ...d, slug: makeDealSlug(d.title, d.steamAppId, d.gameId) })),
-    };
-    memSet("deals", fixed);
-    return fixed;
+  if (hit && dealsAgeMs(hit) <= DEALS_REFRESH_AFTER_MS) return hit;
+  const d1raw = await readD1Cache<DealsResult>(env, "deals");
+  const d1 = d1raw && Array.isArray(d1raw.deals) && d1raw.deals.length > 0 ? fixDealSlugs(d1raw) : null;
+  if (d1 && dealsAgeMs(d1) <= DEALS_REFRESH_AFTER_MS) {
+    memSet("deals", d1);
+    return d1;
   }
-  const live = await fetchLiveDeals().catch(() => ({ deals: [], fetchedAt: new Date().toISOString(), fallback: true }));
-  memSet("deals", live);
-  return live;
+  // Saved copy is missing or getting old: refresh live (CheapShark, then Steam) and keep it in memory only.
+  if (!dealsRefreshInFlight) {
+    dealsRefreshInFlight = fetchLiveDeals()
+      .catch((): DealsResult => ({ deals: [], fetchedAt: new Date().toISOString(), fallback: true }))
+      .finally(() => { dealsRefreshInFlight = null; });
+  }
+  const live = await dealsRefreshInFlight;
+  if (live.deals.length > 0) {
+    memSet("deals", live);
+    return live;
+  }
+  // Every source failed. Show the saved copy only while it is still recent; never present stale deals as live.
+  if (d1 && dealsAgeMs(d1) <= DEALS_MAX_AGE_MS) {
+    memSet("deals", { ...d1, fallback: true });
+    return { ...d1, fallback: true };
+  }
+  return { deals: [], fetchedAt: d1?.fetchedAt || new Date().toISOString(), fallback: true, stale: Boolean(d1) };
 }
 
 // ---------- 3. Automated Game Recommendations (FreeToGame) ----------
@@ -1254,6 +1369,65 @@ export async function pingIndexNow(urls: string[]): Promise<number | null> {
   }
 }
 
+
+export const INDEXNOW_MAX_URLS = 100;
+const INDEXNOW_MIN_BACKOFF_MS = 2 * 3600 * 1000;
+const INDEXNOW_MAX_BACKOFF_MS = 24 * 3600 * 1000;
+
+/**
+ * One batched IndexNow submission per cron run, only when URLs really changed.
+ * Unsent URLs stay pending. On 429 (or 5xx / network error) back off exponentially: 2h, 4h, 8h ... up to 24h.
+ */
+export async function runIndexNow(
+  prev: IndexNowMeta,
+  changed: string[],
+  ping: (urls: string[]) => Promise<number | null> = pingIndexNow,
+  now = Date.now(),
+): Promise<Omit<IndexNowMeta, "knownIds">> {
+  const pending = Array.from(new Set([...(prev.pendingUrls || []), ...changed]));
+  const base = {
+    lastPingAt: prev.lastPingAt,
+    lastPingCount: prev.lastPingCount,
+    lastPingStatus: prev.lastPingStatus,
+  };
+  if (pending.length === 0) {
+    return { ...base, pendingUrls: [], backoffUntil: null, consecutiveFailures: 0 };
+  }
+  let backoffUntil = prev.backoffUntil ? Date.parse(prev.backoffUntil) : NaN;
+  // Meta written before backoff existed: if the last ping was rate-limited or failed, wait 2h from it.
+  if (!Number.isFinite(backoffUntil) && prev.backoffUntil === undefined && prev.lastPingAt && (prev.lastPingStatus === 429 || prev.lastPingStatus === null || (prev.lastPingStatus ?? 0) >= 500)) {
+    backoffUntil = Date.parse(prev.lastPingAt) + INDEXNOW_MIN_BACKOFF_MS;
+    if (now < backoffUntil) prev = { ...prev, backoffUntil: new Date(backoffUntil).toISOString(), consecutiveFailures: 1 };
+  }
+  if (Number.isFinite(backoffUntil) && now < backoffUntil) {
+    return { ...base, pendingUrls: pending.slice(0, 500), backoffUntil: prev.backoffUntil, consecutiveFailures: prev.consecutiveFailures || 0 };
+  }
+  const batch = pending.slice(0, INDEXNOW_MAX_URLS);
+  const rest = pending.slice(INDEXNOW_MAX_URLS);
+  const status = await ping(batch);
+  const ok = status !== null && status >= 200 && status < 300;
+  if (ok) {
+    return {
+      lastPingAt: new Date(now).toISOString(),
+      lastPingCount: batch.length,
+      lastPingStatus: status,
+      pendingUrls: rest,
+      backoffUntil: null,
+      consecutiveFailures: 0,
+    };
+  }
+  const failures = (prev.consecutiveFailures || 0) + 1;
+  const wait = Math.min(INDEXNOW_MIN_BACKOFF_MS * 2 ** (failures - 1), INDEXNOW_MAX_BACKOFF_MS);
+  return {
+    lastPingAt: new Date(now).toISOString(),
+    lastPingCount: batch.length,
+    lastPingStatus: status,
+    pendingUrls: pending.slice(0, 500),
+    backoffUntil: new Date(now + wait).toISOString(),
+    consecutiveFailures: failures,
+  };
+}
+
 // ---------- Master 2-Hour Cron Refresh ----------
 export async function refreshAllContent(env: StatsEnv): Promise<{
   freeGames: number;
@@ -1302,13 +1476,17 @@ export async function refreshAllContent(env: StatsEnv): Promise<{
   // Detect new items for IndexNow (never ping /news since it is noindex)
   const prevSet = new Set(prevMeta.knownIds);
   const curatedDeals = deals.deals.filter(isCuratedDeal);
-  const currentIds: string[] = [
+  const freshIds: string[] = [
     ...fg.games.map((g) => g.id),
     ...curatedDeals.slice(0, 60).map((d) => d.id),
     ...drops.items.slice(0, 30).map((d) => d.id),
     ...videos.items.slice(0, 20).map((v) => v.id),
     ...codes.games.flatMap((g) => g.active.map((c) => `code:${g.slug}:${c.code}`)),
   ];
+  // If the deals source failed this run, keep previously known deal ids so they are not "new" again next run.
+  const currentIds: string[] = deals.deals.length > 0
+    ? freshIds
+    : [...freshIds, ...prevMeta.knownIds.filter((id) => id.startsWith("cs-") || id.startsWith("steam-"))];
 
   const changedUrls = new Set<string>();
   const newFree = fg.games.filter((g) => !prevSet.has(g.id));
@@ -1351,20 +1529,12 @@ export async function refreshAllContent(env: StatsEnv): Promise<{
     }
   }
 
-  let pingStatus: number | null = prevMeta.lastPingStatus;
-  let pingAt = prevMeta.lastPingAt;
-  let pingCount = prevMeta.lastPingCount;
+  const indexNow = await runIndexNow(prevMeta, Array.from(changedUrls));
+  const pingStatus = indexNow.lastPingStatus;
   const urlsToPing = Array.from(changedUrls);
-  if (urlsToPing.length > 0) {
-    pingStatus = await pingIndexNow(urlsToPing);
-    pingAt = new Date().toISOString();
-    pingCount = urlsToPing.length;
-  }
 
   await writeD1Cache(env, "indexnow_meta", {
-    lastPingAt: pingAt,
-    lastPingCount: pingCount,
-    lastPingStatus: pingStatus,
+    ...indexNow,
     knownIds: ["phase2-seeded", ...currentIds].slice(0, 700),
   } satisfies IndexNowMeta);
 
