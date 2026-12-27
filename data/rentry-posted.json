@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 4,
+  "runs": 5,
   "posts": [
     {
       "at": "2026-12-25T14:22:44.304Z",
@@ -80,6 +80,26 @@
         "twitch:Legend of YMIR|LOY DROPS_ALL (26_DEC)",
         "twitch:Gray Zone Warfare|Winter Drops - Stage 8",
         "twitch:World of Tanks|Marťa Claus"
+      ]
+    },
+    {
+      "at": "2026-12-27T12:08:48.728Z",
+      "theme": "free",
+      "url": "https://rentry.co/yqao3pqo",
+      "title": "Free PC & Console Games Today – December 27, 2026",
+      "keys": [
+        "gp-3911",
+        "gp-3595",
+        "gp-3914",
+        "gp-1669",
+        "gp-3915",
+        "gp-3697",
+        "gp-3628",
+        "gp-3917",
+        "gp-3912",
+        "gp-3910",
+        "gp-3328",
+        "gp-3676"
       ]
     }
   ]
