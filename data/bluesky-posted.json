@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 5,
+  "runs": 6,
   "posts": [
     {
       "at": "2026-12-25T14:29:40.044Z",
@@ -50,6 +50,16 @@
       "keys": [
         "gp-3913",
         "gp-3676"
+      ]
+    },
+    {
+      "at": "2026-12-27T19:11:15.643Z",
+      "theme": "deals",
+      "url": "https://bsky.app/profile/lootdropdeals.bsky.social/post/3n5odd5nkzk23",
+      "title": "Best Steam & PC Game Deals Today – December 27, 2026",
+      "keys": [
+        "/deal/hogwarts-legacy-990080",
+        "/deal/astroneer-361420"
       ]
     }
   ]
