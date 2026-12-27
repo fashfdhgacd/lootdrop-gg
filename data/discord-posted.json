@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 5,
+  "runs": 6,
   "posts": [
     {
       "at": "2026-12-25T14:29:35.299Z",
@@ -80,6 +80,22 @@
         "gp-3915",
         "gp-3555",
         "gp-3595"
+      ]
+    },
+    {
+      "at": "2026-12-27T07:02:10.694Z",
+      "theme": "deals",
+      "message": "1586640319116480668",
+      "title": "Best Steam & PC Game Deals Today – December 27, 2026",
+      "keys": [
+        "/deal/deus-ex-human-revolution-directors-cut-238010",
+        "/deal/shadow-tactics-blades-of-the-shogun-418240",
+        "/deal/aces-and-adventures-1815570",
+        "/deal/divinity-original-sin-enhanced-edition-373420",
+        "/deal/battlefield-3-1238820",
+        "/deal/bioshock-128",
+        "/deal/il-2-sturmovik-1946-15320",
+        "/deal/dishonored-complete-collection-170108"
       ]
     }
   ]
