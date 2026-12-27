@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 5,
+  "runs": 6,
   "posts": [
     {
       "at": "2026-12-25T14:22:40.485Z",
@@ -100,6 +100,26 @@
         "gp-3340",
         "gp-3553",
         "gp-3914"
+      ]
+    },
+    {
+      "at": "2026-12-27T19:48:41.050Z",
+      "theme": "deals",
+      "url": "https://telegra.ph/Best-Steam--PC-Game-Deals-Today--December-27-2026-12-27",
+      "title": "Best Steam & PC Game Deals Today – December 27, 2026",
+      "keys": [
+        "/deal/hogwarts-legacy-990080",
+        "/deal/astroneer-361420",
+        "/deal/spyro-reignited-trilogy-996580",
+        "/deal/hitman-world-of-assassination-1659040",
+        "/deal/remnant-ii-1282100",
+        "/deal/stellaris-281990",
+        "/deal/icarus-1149460",
+        "/deal/dying-light-2-stay-human-reloaded-edition-534380",
+        "/deal/total-war-warhammer-iii-1142710",
+        "/deal/black-desert-582660",
+        "/deal/thehunter-call-of-the-wild-518790",
+        "/deal/final-fantasy-vii-rebirth-2909400"
       ]
     }
   ]
