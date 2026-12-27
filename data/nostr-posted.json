@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 4,
+  "runs": 5,
   "posts": [
     {
       "at": "2026-12-25T14:28:19.959Z",
@@ -60,6 +60,21 @@
         "twitch:UFL|Dec #4",
         "twitch:Brawlhalla|Brawl Comm. Celebration",
         "twitch:Super Animal Royale|SAR RGB Drops"
+      ]
+    },
+    {
+      "at": "2026-12-27T11:20:42.763Z",
+      "theme": "free",
+      "event": "865507bef549565488352dba5ed8ada49835616dd84cfbc77bfd64fbdc0fc39f",
+      "relays": 3,
+      "title": "Free PC & Console Games Today – December 27, 2026",
+      "keys": [
+        "gp-3876",
+        "gp-3628",
+        "gp-3914",
+        "gp-3915",
+        "gp-3886",
+        "gp-3346"
       ]
     }
   ],
