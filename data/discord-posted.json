@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 7,
+  "runs": 8,
   "posts": [
     {
       "at": "2026-12-25T14:29:35.299Z",
@@ -112,6 +112,22 @@
         "/codes/mobile-legends",
         "/codes/dress-to-impress",
         "/codes/honkai-star-rail"
+      ]
+    },
+    {
+      "at": "2026-12-27T21:23:18.366Z",
+      "theme": "drops",
+      "message": "1586857027706159145",
+      "title": "Active Twitch Drops & Free In-Game Loot – December 27, 2026",
+      "keys": [
+        "twitch:Honkai Impact 3rd|V9.2 Special Drops",
+        "twitch:West Hunt|West Hunt 1.7 Update",
+        "twitch:World of Tanks Console|Ice Queens Heart #2",
+        "twitch:Plants on Fire|Plants on Fire",
+        "twitch:RavenQuest|Emberveil Gifts: Day 13",
+        "twitch:Crystal of Atlan|Christmas Special Event",
+        "twitch:Mir Korabley|Обновление 26.12: Часть 4",
+        "twitch:Marvel Rivals|Season 11.5 Twitch Drops"
       ]
     }
   ]
