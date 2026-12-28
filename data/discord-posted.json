@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 8,
+  "runs": 9,
   "posts": [
     {
       "at": "2026-12-25T14:29:35.299Z",
@@ -128,6 +128,22 @@
         "twitch:Crystal of Atlan|Christmas Special Event",
         "twitch:Mir Korabley|Обновление 26.12: Часть 4",
         "twitch:Marvel Rivals|Season 11.5 Twitch Drops"
+      ]
+    },
+    {
+      "at": "2026-12-28T07:57:48.763Z",
+      "theme": "free",
+      "message": "1587016708286185574",
+      "title": "Free PC & Console Games Today – December 28, 2026",
+      "keys": [
+        "gp-3911",
+        "gp-3386",
+        "gp-3771",
+        "gp-3628",
+        "gp-819",
+        "gp-3251",
+        "gp-3096",
+        "gp-3876"
       ]
     }
   ]
