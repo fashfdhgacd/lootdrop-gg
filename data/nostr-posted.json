@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 6,
+  "runs": 7,
   "posts": [
     {
       "at": "2026-12-25T14:28:19.959Z",
@@ -90,6 +90,21 @@
         "/deal/hitman-world-of-assassination-1659040",
         "/deal/remnant-ii-1282100",
         "/deal/stellaris-281990"
+      ]
+    },
+    {
+      "at": "2026-12-28T13:33:20.975Z",
+      "theme": "codes",
+      "event": "deeb81ac5279086f68376c8840f7ba32ca08e32c52c1d537a1a457a1c5d3cda8",
+      "relays": 3,
+      "title": "Working Roblox & Gacha Redeem Codes – December 28, 2026",
+      "keys": [
+        "/codes/mobile-legends",
+        "/codes/free-fire",
+        "/codes/brawl-stars",
+        "/codes/clash-royale",
+        "/codes/fisch",
+        "/codes/cookie-run-kingdom"
       ]
     }
   ],
