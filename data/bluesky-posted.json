@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 6,
+  "runs": 7,
   "posts": [
     {
       "at": "2026-12-25T14:29:40.044Z",
@@ -60,6 +60,16 @@
       "keys": [
         "/deal/hogwarts-legacy-990080",
         "/deal/astroneer-361420"
+      ]
+    },
+    {
+      "at": "2026-12-28T10:25:25.683Z",
+      "theme": "codes",
+      "url": "https://bsky.app/profile/lootdropdeals.bsky.social/post/3n5pwfspuzx2p",
+      "title": "Working Roblox & Gacha Redeem Codes – December 28, 2026",
+      "keys": [
+        "/codes/genshin-impact",
+        "/codes/honkai-star-rail"
       ]
     }
   ]
