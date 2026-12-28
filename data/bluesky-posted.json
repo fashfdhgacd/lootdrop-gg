@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 7,
+  "runs": 8,
   "posts": [
     {
       "at": "2026-12-25T14:29:40.044Z",
@@ -70,6 +70,16 @@
       "keys": [
         "/codes/genshin-impact",
         "/codes/honkai-star-rail"
+      ]
+    },
+    {
+      "at": "2026-12-28T23:58:10.595Z",
+      "theme": "drops",
+      "url": "https://bsky.app/profile/lootdropdeals.bsky.social/post/3n5rdt4ksnx2f",
+      "title": "Active Twitch Drops & Free In-Game Loot – December 28, 2026",
+      "keys": [
+        "twitch:Dragon Ball Legends|DRAGON BALL LEGEND: Vol.3",
+        "twitch:007 First Light|Hoarfrost 007 First Light"
       ]
     }
   ]
