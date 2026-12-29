@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 9,
+  "runs": 10,
   "posts": [
     {
       "at": "2026-12-25T14:22:40.485Z",
@@ -180,6 +180,26 @@
         "gp-609",
         "gp-3915",
         "gp-819"
+      ]
+    },
+    {
+      "at": "2026-12-29T21:50:36.461Z",
+      "theme": "deals",
+      "url": "https://telegra.ph/Best-Steam--PC-Game-Deals-Today--December-29-2026-12-29",
+      "title": "Best Steam & PC Game Deals Today – December 29, 2026",
+      "keys": [
+        "/deal/final-fantasy-vii-remake-intergrade-1462040",
+        "/deal/it-takes-two-1426210",
+        "/deal/the-elder-scrolls-v-skyrim-special-edition-489830",
+        "/deal/atomic-heart-668580",
+        "/deal/fallout-76-1151340",
+        "/deal/warhammer-40-000-space-marine-2-2183900",
+        "/deal/american-truck-simulator-270880",
+        "/deal/resident-evil-4-2050650",
+        "/deal/red-dead-redemption-2-1174180",
+        "/deal/halo-the-master-chief-collection-976730",
+        "/deal/call-of-duty-black-ops-iii-311210",
+        "/deal/sea-of-thieves-2026-edition-1172620"
       ]
     }
   ]
