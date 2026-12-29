@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 7,
+  "runs": 8,
   "posts": [
     {
       "at": "2026-12-25T14:28:19.959Z",
@@ -105,6 +105,21 @@
         "/codes/clash-royale",
         "/codes/fisch",
         "/codes/cookie-run-kingdom"
+      ]
+    },
+    {
+      "at": "2026-12-29T00:42:35.990Z",
+      "theme": "drops",
+      "event": "38dfbb721d1174f445eb7cf4cb55c7bdd83a97b34113256f5593bec56c466a4a",
+      "relays": 4,
+      "title": "Active Twitch Drops & Free In-Game Loot – December 29, 2026",
+      "keys": [
+        "twitch:Don't Starve Together|Skittering Bird Trap",
+        "twitch:Marathon|Marathon Symbiosis Week 3",
+        "twitch:DK Online|DK Online Part. 3",
+        "twitch:Petit Planet|Petit Planet Drops",
+        "twitch:Legend of YMIR|LOY DROPS_SSS (26_DEC)",
+        "twitch:Dark and Darker|EA Season 11 Holiday Hunt"
       ]
     }
   ],
