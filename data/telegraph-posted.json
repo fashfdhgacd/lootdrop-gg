@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 8,
+  "runs": 9,
   "posts": [
     {
       "at": "2026-12-25T14:22:40.485Z",
@@ -160,6 +160,26 @@
         "twitch:Escape from Tarkov|Winter 26/27 Sub Reward",
         "twitch:Umamusume: Pretty Derby|4.5週年賽馬娘繁體中文版掉寶",
         "twitch:Out of the Park Baseball 27|Official 34"
+      ]
+    },
+    {
+      "at": "2026-12-29T10:59:16.404Z",
+      "theme": "free",
+      "url": "https://telegra.ph/Free-PC--Console-Games-Today--December-29-2026-12-29",
+      "title": "Free PC & Console Games Today – December 29, 2026",
+      "keys": [
+        "gp-3919",
+        "gp-3331",
+        "gp-3913",
+        "gp-3628",
+        "gp-3096",
+        "gp-3446",
+        "gp-1669",
+        "gp-3676",
+        "gp-1482",
+        "gp-609",
+        "gp-3915",
+        "gp-819"
       ]
     }
   ]
