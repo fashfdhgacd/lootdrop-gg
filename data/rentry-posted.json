@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 8,
+  "runs": 9,
   "posts": [
     {
       "at": "2026-12-25T14:22:44.304Z",
@@ -160,6 +160,26 @@
         "twitch:Splinterlands|December Week 4",
         "twitch:MARVEL Contest of Champions|December Week 4 - CCP",
         "twitch:Viking Rise|Twitch Drops"
+      ]
+    },
+    {
+      "at": "2026-12-29T13:59:35.340Z",
+      "theme": "free",
+      "url": "https://rentry.co/yx87nxog",
+      "title": "Free PC & Console Games Today – December 29, 2026",
+      "keys": [
+        "gp-3771",
+        "gp-3324",
+        "gp-3334",
+        "gp-2204",
+        "gp-3331",
+        "gp-3386",
+        "gp-3909",
+        "gp-3919",
+        "gp-3096",
+        "gp-3913",
+        "gp-3555",
+        "gp-609"
       ]
     }
   ]
