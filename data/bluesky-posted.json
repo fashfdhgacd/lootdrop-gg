@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 9,
+  "runs": 10,
   "posts": [
     {
       "at": "2026-12-25T14:29:40.044Z",
@@ -90,6 +90,16 @@
       "keys": [
         "gp-3909",
         "gp-3876"
+      ]
+    },
+    {
+      "at": "2026-12-29T21:36:09.223Z",
+      "theme": "deals",
+      "url": "https://bsky.app/profile/lootdropdeals.bsky.social/post/3n5tme3fzvt2o",
+      "title": "Best Steam & PC Game Deals Today – December 29, 2026",
+      "keys": [
+        "/deal/spyro-reignited-trilogy-996580",
+        "/deal/hitman-world-of-assassination-1659040"
       ]
     }
   ]
