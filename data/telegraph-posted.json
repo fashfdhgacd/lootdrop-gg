@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 7,
+  "runs": 8,
   "posts": [
     {
       "at": "2026-12-25T14:22:40.485Z",
@@ -140,6 +140,26 @@
         "/codes/blox-fruits",
         "/codes/free-fire",
         "/codes/dress-to-impress"
+      ]
+    },
+    {
+      "at": "2026-12-29T00:12:47.482Z",
+      "theme": "drops",
+      "url": "https://telegra.ph/Active-Twitch-Drops--Free-In-Game-Loot--December-29-2026-12-29",
+      "title": "Active Twitch Drops & Free In-Game Loot – December 29, 2026",
+      "keys": [
+        "twitch:World of Tanks|WoT Holiday Ops 2027",
+        "twitch:Coin Pusher Live|Christmas 2026",
+        "twitch:Star Citizen|Holiday 2026",
+        "twitch:RavenQuest|Emberveil Gifts: Day 14",
+        "twitch:Escape from Tarkov|Winter Drops 26/27 day 2",
+        "twitch:Star Wars: The Old Republic|Game Update 8.0 Launch",
+        "twitch:The Merlies|Merlies",
+        "twitch:Kakele Online - MMORPG|Kakele Online - Dez 2",
+        "twitch:World of Tanks Console|Ice Queens Heart #2",
+        "twitch:Escape from Tarkov|Winter 26/27 Sub Reward",
+        "twitch:Umamusume: Pretty Derby|4.5週年賽馬娘繁體中文版掉寶",
+        "twitch:Out of the Park Baseball 27|Official 34"
       ]
     }
   ]
