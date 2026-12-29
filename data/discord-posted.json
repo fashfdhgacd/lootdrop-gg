@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 11,
+  "runs": 12,
   "posts": [
     {
       "at": "2026-12-25T14:29:35.299Z",
@@ -176,6 +176,22 @@
         "/codes/mobile-legends",
         "/codes/cookie-run-kingdom",
         "/codes/clash-royale"
+      ]
+    },
+    {
+      "at": "2026-12-29T17:07:52.068Z",
+      "theme": "drops",
+      "message": "1587517521316151323",
+      "title": "Active Twitch Drops & Free In-Game Loot – December 29, 2026",
+      "keys": [
+        "twitch:Poco Loco|Season 8 - 3",
+        "twitch:Freestyle Football 2|Launch Drops: Pre-Season",
+        "twitch:Voyagers of Nera|Creatures and Krakens",
+        "twitch:Don't Starve Together|Skittering Bird Trap",
+        "twitch:Madden NFL 27|Madden 27 ZC 12/29",
+        "twitch:Shakes and Fidget|S&F Droplets",
+        "twitch:Somnaworld|Psyd0ll en Somnaworld",
+        "twitch:HITMAN World of Assassination|Galore 2 Holidays"
       ]
     }
   ]
