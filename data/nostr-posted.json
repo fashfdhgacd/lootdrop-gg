@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 9,
+  "runs": 10,
   "posts": [
     {
       "at": "2026-12-25T14:28:19.959Z",
@@ -135,6 +135,21 @@
         "gp-3595",
         "gp-3324",
         "gp-3771"
+      ]
+    },
+    {
+      "at": "2026-12-29T22:18:29.462Z",
+      "theme": "deals",
+      "event": "c16a07f8d28e8d04d7600cfda10f70d051863f776a8e2326e7f1d4aa84818594",
+      "relays": 3,
+      "title": "Best Steam & PC Game Deals Today – December 29, 2026",
+      "keys": [
+        "/deal/icarus-1149460",
+        "/deal/dying-light-2-stay-human-reloaded-edition-534380",
+        "/deal/total-war-warhammer-iii-1142710",
+        "/deal/black-desert-582660",
+        "/deal/thehunter-call-of-the-wild-518790",
+        "/deal/final-fantasy-vii-rebirth-2909400"
       ]
     }
   ],
