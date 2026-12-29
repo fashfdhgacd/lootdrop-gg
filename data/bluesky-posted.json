@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 8,
+  "runs": 9,
   "posts": [
     {
       "at": "2026-12-25T14:29:40.044Z",
@@ -80,6 +80,16 @@
       "keys": [
         "twitch:Dragon Ball Legends|DRAGON BALL LEGEND: Vol.3",
         "twitch:007 First Light|Hoarfrost 007 First Light"
+      ]
+    },
+    {
+      "at": "2026-12-29T10:03:05.249Z",
+      "theme": "free",
+      "url": "https://bsky.app/profile/lootdropdeals.bsky.social/post/3n5sfmrt2kf2q",
+      "title": "Free PC & Console Games Today – December 29, 2026",
+      "keys": [
+        "gp-3909",
+        "gp-3876"
       ]
     }
   ]
