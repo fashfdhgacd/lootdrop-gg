@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 7,
+  "runs": 8,
   "posts": [
     {
       "at": "2026-12-25T14:22:44.304Z",
@@ -140,6 +140,26 @@
         "/codes/honkai-star-rail",
         "/codes/clash-royale",
         "/codes/free-fire"
+      ]
+    },
+    {
+      "at": "2026-12-29T01:16:38.620Z",
+      "theme": "drops",
+      "url": "https://rentry.co/wgkx2qpy",
+      "title": "Active Twitch Drops & Free In-Game Loot – December 29, 2026",
+      "keys": [
+        "twitch:Night Crows|NC DROPS ALL (26_DEC)",
+        "twitch:Mir Korabley|Lestakorabli - 26.12 #4",
+        "twitch:Warframe|Tau Twitch Drops Campaign",
+        "twitch:Warhammer 40,000: Space Marine II|Astartes II Celebration",
+        "twitch:Marbles on Stream|Daily Drop 1",
+        "twitch:Petit Planet|Petit Planet Drops",
+        "twitch:UFL|Dec #4",
+        "twitch:Doomsday: Last Survivors|Twitch Drops",
+        "twitch:RavenQuest|Emberveil Gifts: Day 14",
+        "twitch:Splinterlands|December Week 4",
+        "twitch:MARVEL Contest of Champions|December Week 4 - CCP",
+        "twitch:Viking Rise|Twitch Drops"
       ]
     }
   ]
