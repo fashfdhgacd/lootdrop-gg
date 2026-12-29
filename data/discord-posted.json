@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 12,
+  "runs": 13,
   "posts": [
     {
       "at": "2026-12-25T14:29:35.299Z",
@@ -192,6 +192,22 @@
         "twitch:Shakes and Fidget|S&F Droplets",
         "twitch:Somnaworld|Psyd0ll en Somnaworld",
         "twitch:HITMAN World of Assassination|Galore 2 Holidays"
+      ]
+    },
+    {
+      "at": "2026-12-29T22:41:22.523Z",
+      "theme": "free",
+      "message": "1587601450849144955",
+      "title": "Free PC & Console Games Today – December 29, 2026",
+      "keys": [
+        "gp-3676",
+        "gp-3887",
+        "gp-3553",
+        "gp-3912",
+        "gp-3886",
+        "gp-3919",
+        "gp-1669",
+        "gp-3920"
       ]
     }
   ]
