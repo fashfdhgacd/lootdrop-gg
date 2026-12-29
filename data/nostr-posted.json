@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 8,
+  "runs": 9,
   "posts": [
     {
       "at": "2026-12-25T14:28:19.959Z",
@@ -120,6 +120,21 @@
         "twitch:Petit Planet|Petit Planet Drops",
         "twitch:Legend of YMIR|LOY DROPS_SSS (26_DEC)",
         "twitch:Dark and Darker|EA Season 11 Holiday Hunt"
+      ]
+    },
+    {
+      "at": "2026-12-29T12:54:59.185Z",
+      "theme": "free",
+      "event": "149de106860a768a298645b48c7bdb37568f7ea2bae609e0cc540e1d44ffdd13",
+      "relays": 2,
+      "title": "Free PC & Console Games Today – December 29, 2026",
+      "keys": [
+        "gp-3251",
+        "gp-3386",
+        "gp-3911",
+        "gp-3595",
+        "gp-3324",
+        "gp-3771"
       ]
     }
   ],
