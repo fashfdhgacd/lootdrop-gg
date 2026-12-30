@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 11,
+  "runs": 12,
   "posts": [
     {
       "at": "2026-12-25T14:22:44.304Z",
@@ -220,6 +220,26 @@
         "/codes/genshin-impact",
         "/codes/blox-fruits",
         "/codes/cookie-run-kingdom"
+      ]
+    },
+    {
+      "at": "2026-12-30T22:57:54.319Z",
+      "theme": "drops",
+      "url": "https://rentry.co/ifatrhia",
+      "title": "Active Twitch Drops & Free In-Game Loot – December 30, 2026",
+      "keys": [
+        "twitch:World of Tanks|Festive Token Store #13",
+        "twitch:Honkai Impact 3rd|V9.2 Special Drops",
+        "twitch:For Honor|FH Directory Dec26",
+        "twitch:Shroud of the Avatar: Forsaken Virtues|Spectator's New Year",
+        "twitch:Mortal Online 2|Veterancy & Raffle Boxes!",
+        "twitch:Modern Warships|Zero-G Frost Event",
+        "twitch:Honkai: Star Rail|V4.8 Honkai: Star Rail",
+        "twitch:Once Human|Christmas Drops",
+        "twitch:Hunt Club On Stream|New Year Drops",
+        "twitch:The Elder Scrolls Online|New Life Festival",
+        "twitch:NTE: Neverness to Everness|NTE Twitch Drops Event",
+        "twitch:Marvel Rivals|Marvel Rivals Frogjolnir"
       ]
     }
   ]
