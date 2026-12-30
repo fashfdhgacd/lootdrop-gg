@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 13,
+  "runs": 14,
   "posts": [
     {
       "at": "2026-12-25T14:29:35.299Z",
@@ -208,6 +208,22 @@
         "gp-3919",
         "gp-1669",
         "gp-3920"
+      ]
+    },
+    {
+      "at": "2026-12-30T07:49:05.850Z",
+      "theme": "deals",
+      "message": "1587739290757234711",
+      "title": "Best Steam & PC Game Deals Today – December 30, 2026",
+      "keys": [
+        "/deal/payday-2-218620",
+        "/deal/sid-meiers-civilization-vi-289070",
+        "/deal/total-war-warhammer-iii-1142710",
+        "/deal/black-desert-582660",
+        "/deal/thehunter-call-of-the-wild-518790",
+        "/deal/final-fantasy-vii-rebirth-2909400",
+        "/deal/final-fantasy-vii-remake-intergrade-1462040",
+        "/deal/it-takes-two-1426210"
       ]
     }
   ]
