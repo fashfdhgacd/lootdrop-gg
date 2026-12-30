@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 10,
+  "runs": 11,
   "posts": [
     {
       "at": "2026-12-25T14:28:19.959Z",
@@ -150,6 +150,21 @@
         "/deal/black-desert-582660",
         "/deal/thehunter-call-of-the-wild-518790",
         "/deal/final-fantasy-vii-rebirth-2909400"
+      ]
+    },
+    {
+      "at": "2026-12-30T12:06:29.872Z",
+      "theme": "codes",
+      "event": "01d469fe44e45c5ee6a61870bc18ef05d5aa5180ca63c4a4398691dd2d2e7851",
+      "relays": 3,
+      "title": "Working Roblox & Gacha Redeem Codes – December 30, 2026",
+      "keys": [
+        "/codes/dress-to-impress",
+        "/codes/fisch",
+        "/codes/brawl-stars",
+        "/codes/wuthering-waves",
+        "/codes/free-fire",
+        "/codes/zenless-zone-zero"
       ]
     }
   ],
