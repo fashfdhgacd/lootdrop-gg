@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 11,
+  "runs": 12,
   "posts": [
     {
       "at": "2026-12-25T14:22:40.485Z",
@@ -220,6 +220,26 @@
         "/codes/dress-to-impress",
         "/codes/wuthering-waves",
         "/codes/zenless-zone-zero"
+      ]
+    },
+    {
+      "at": "2026-12-30T21:25:28.611Z",
+      "theme": "drops",
+      "url": "https://telegra.ph/Active-Twitch-Drops--Free-In-Game-Loot--December-30-2026-12-30",
+      "title": "Active Twitch Drops & Free In-Game Loot – December 30, 2026",
+      "keys": [
+        "twitch:Black Desert|[TW] Streaming Class",
+        "twitch:Dungeons & Dragons|D&D Red Dragon Badge",
+        "twitch:Predecessor|❄️ Crown of Winter Drops",
+        "twitch:Shroud of the Avatar: Forsaken Virtues|Spectator's New Year",
+        "twitch:Crystal of Atlan|Christmas Special Event",
+        "twitch:Naraka: Bladepoint|JS3 Weekly 12.30",
+        "twitch:Elden Ring|St. Trina ELDEN RING",
+        "twitch:Splinterlands|December Week 4",
+        "twitch:World of Tanks: HEAT|HEAT Season 3 - Week 5",
+        "twitch:Modern Warships|Zero-G Frost Event",
+        "twitch:Aion 2|Abyssal Ascension",
+        "twitch:The First Descendant|TFD December Drops 2"
       ]
     }
   ]
