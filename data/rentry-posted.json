@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 10,
+  "runs": 11,
   "posts": [
     {
       "at": "2026-12-25T14:22:44.304Z",
@@ -200,6 +200,26 @@
         "/deal/halo-the-master-chief-collection-976730",
         "/deal/call-of-duty-black-ops-iii-311210",
         "/deal/sea-of-thieves-2026-edition-1172620"
+      ]
+    },
+    {
+      "at": "2026-12-30T13:12:17.780Z",
+      "theme": "codes",
+      "url": "https://rentry.co/ifzm2zou",
+      "title": "Working Roblox & Gacha Redeem Codes – December 30, 2026",
+      "keys": [
+        "/codes/honkai-star-rail",
+        "/codes/brawl-stars",
+        "/codes/zenless-zone-zero",
+        "/codes/clash-royale",
+        "/codes/fisch",
+        "/codes/mobile-legends",
+        "/codes/dress-to-impress",
+        "/codes/wuthering-waves",
+        "/codes/free-fire",
+        "/codes/genshin-impact",
+        "/codes/blox-fruits",
+        "/codes/cookie-run-kingdom"
       ]
     }
   ]
