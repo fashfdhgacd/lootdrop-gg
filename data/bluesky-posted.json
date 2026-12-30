@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 10,
+  "runs": 11,
   "posts": [
     {
       "at": "2026-12-25T14:29:40.044Z",
@@ -100,6 +100,16 @@
       "keys": [
         "/deal/spyro-reignited-trilogy-996580",
         "/deal/hitman-world-of-assassination-1659040"
+      ]
+    },
+    {
+      "at": "2026-12-30T09:54:51.838Z",
+      "theme": "codes",
+      "url": "https://bsky.app/profile/lootdropdeals.bsky.social/post/3n5uvmyr5kz2h",
+      "title": "Working Roblox & Gacha Redeem Codes – December 30, 2026",
+      "keys": [
+        "/codes/wuthering-waves",
+        "/codes/zenless-zone-zero"
       ]
     }
   ]
