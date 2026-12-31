@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 12,
+  "runs": 13,
   "posts": [
     {
       "at": "2026-12-25T14:28:19.959Z",
@@ -180,6 +180,21 @@
         "twitch:Infestation: The New Z|Xmas 2026 Part III",
         "twitch:Mortal Online 2|Veterancy & Raffle Boxes!",
         "twitch:Out of the Park Baseball 27|Official 34"
+      ]
+    },
+    {
+      "at": "2026-12-31T12:36:16.877Z",
+      "theme": "free",
+      "event": "191a459884e438857492881c6b243ad37235967b454f9d2e09e3d0d45fbaa5f3",
+      "relays": 4,
+      "title": "Free PC & Console Games Today – December 31, 2026",
+      "keys": [
+        "gp-1482",
+        "gp-3697",
+        "gp-3328",
+        "gp-3861",
+        "gp-3096",
+        "gp-3340"
       ]
     }
   ],
