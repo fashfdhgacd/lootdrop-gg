@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 13,
+  "runs": 14,
   "posts": [
     {
       "at": "2026-12-25T14:28:19.959Z",
@@ -195,6 +195,21 @@
         "gp-3861",
         "gp-3096",
         "gp-3340"
+      ]
+    },
+    {
+      "at": "2026-12-31T22:01:50.125Z",
+      "theme": "deals",
+      "event": "87987a9d20748a8337c54615afe417d26307fd61439588623f92ca63b8dbb934",
+      "relays": 3,
+      "title": "Best Steam & PC Game Deals Today – December 31, 2026",
+      "keys": [
+        "/deal/final-fantasy-vii-remake-intergrade-1462040",
+        "/deal/it-takes-two-1426210",
+        "/deal/the-elder-scrolls-v-skyrim-special-edition-489830",
+        "/deal/atomic-heart-668580",
+        "/deal/fallout-76-1151340",
+        "/deal/warhammer-40-000-space-marine-2-2183900"
       ]
     }
   ],
