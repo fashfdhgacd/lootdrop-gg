@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 13,
+  "runs": 14,
   "posts": [
     {
       "at": "2026-12-25T14:22:40.485Z",
@@ -260,6 +260,26 @@
         "gp-1890",
         "gp-1106",
         "gp-3914"
+      ]
+    },
+    {
+      "at": "2026-12-31T21:25:14.943Z",
+      "theme": "deals",
+      "url": "https://telegra.ph/Best-Steam--PC-Game-Deals-Today--December-31-2026-12-31",
+      "title": "Best Steam & PC Game Deals Today – December 31, 2026",
+      "keys": [
+        "/deal/warhammer-40-000-rogue-trader-2186680",
+        "/deal/mechwarrior-5-mercenaries-784080",
+        "/deal/the-elder-scrolls-online-306130",
+        "/deal/fallout-4-377160",
+        "/deal/tom-clancys-the-division-2-2221490",
+        "/deal/warhammer-40-000-darktide-1361210",
+        "/deal/ark-survival-ascended-2399830",
+        "/deal/sons-of-the-forest-1326470",
+        "/deal/silent-hill-2-2124490",
+        "/deal/persona-3-reload-2161700",
+        "/deal/the-outlast-trials-1304930",
+        "/deal/kingdom-come-deliverance-ii-1771300"
       ]
     }
   ]
