@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 13,
+  "runs": 14,
   "posts": [
     {
       "at": "2026-12-25T14:29:40.044Z",
@@ -130,6 +130,16 @@
       "keys": [
         "gp-3386",
         "gp-3324"
+      ]
+    },
+    {
+      "at": "2026-12-31T21:04:51.659Z",
+      "theme": "deals",
+      "url": "https://bsky.app/profile/lootdropdeals.bsky.social/post/3n5yljxr6jg2s",
+      "title": "Best Steam & PC Game Deals Today – December 31, 2026",
+      "keys": [
+        "/deal/remnant-ii-1282100",
+        "/deal/stellaris-281990"
       ]
     }
   ]
