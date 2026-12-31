@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 12,
+  "runs": 13,
   "posts": [
     {
       "at": "2026-12-25T14:29:40.044Z",
@@ -120,6 +120,16 @@
       "keys": [
         "twitch:Escape from Tarkov|Winter Drops 26/27 day 4",
         "twitch:ARC Raiders|ARC Raiders - Winter 2026"
+      ]
+    },
+    {
+      "at": "2026-12-31T09:52:53.506Z",
+      "theme": "free",
+      "url": "https://bsky.app/profile/lootdropdeals.bsky.social/post/3n5xfyfe4v62g",
+      "title": "Free PC & Console Games Today – December 31, 2026",
+      "keys": [
+        "gp-3386",
+        "gp-3324"
       ]
     }
   ]
