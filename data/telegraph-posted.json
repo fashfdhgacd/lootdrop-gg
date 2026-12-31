@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 12,
+  "runs": 13,
   "posts": [
     {
       "at": "2026-12-25T14:22:40.485Z",
@@ -240,6 +240,26 @@
         "twitch:Modern Warships|Zero-G Frost Event",
         "twitch:Aion 2|Abyssal Ascension",
         "twitch:The First Descendant|TFD December Drops 2"
+      ]
+    },
+    {
+      "at": "2026-12-31T10:57:07.625Z",
+      "theme": "free",
+      "url": "https://telegra.ph/Free-PC--Console-Games-Today--December-31-2026-12-31",
+      "title": "Free PC & Console Games Today – December 31, 2026",
+      "keys": [
+        "gp-3324",
+        "gp-3922",
+        "gp-3921",
+        "gp-3595",
+        "gp-3582",
+        "gp-3592",
+        "gp-3789",
+        "gp-157",
+        "gp-1130",
+        "gp-1890",
+        "gp-1106",
+        "gp-3914"
       ]
     }
   ]
