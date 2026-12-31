@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 12,
+  "runs": 13,
   "posts": [
     {
       "at": "2026-12-25T14:22:44.304Z",
@@ -240,6 +240,26 @@
         "twitch:The Elder Scrolls Online|New Life Festival",
         "twitch:NTE: Neverness to Everness|NTE Twitch Drops Event",
         "twitch:Marvel Rivals|Marvel Rivals Frogjolnir"
+      ]
+    },
+    {
+      "at": "2026-12-31T13:30:08.216Z",
+      "theme": "free",
+      "url": "https://rentry.co/f357vei8",
+      "title": "Free PC & Console Games Today – December 31, 2026",
+      "keys": [
+        "gp-3340",
+        "gp-3921",
+        "gp-3553",
+        "gp-3251",
+        "gp-3886",
+        "gp-3922",
+        "gp-3789",
+        "gp-157",
+        "gp-1890",
+        "gp-3582",
+        "gp-1130",
+        "gp-1106"
       ]
     }
   ]
