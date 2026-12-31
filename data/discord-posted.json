@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 16,
+  "runs": 17,
   "posts": [
     {
       "at": "2026-12-25T14:29:35.299Z",
@@ -256,6 +256,22 @@
         "twitch:Brawlhalla|Brawl Comm. Celebration",
         "twitch:MARVEL Strike Force|MSF | Dec Week 5",
         "twitch:Mir Korabley|Lestakorabli - 26.12 #4"
+      ]
+    },
+    {
+      "at": "2026-12-31T07:53:54.017Z",
+      "theme": "free",
+      "message": "1588102885391073358",
+      "title": "Free PC & Console Games Today – December 31, 2026",
+      "keys": [
+        "gp-3914",
+        "gp-3922",
+        "gp-3324",
+        "gp-3921",
+        "gp-3446",
+        "gp-3913",
+        "gp-1130",
+        "gp-3592"
       ]
     }
   ]
