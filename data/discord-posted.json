@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 17,
+  "runs": 18,
   "posts": [
     {
       "at": "2026-12-25T14:29:35.299Z",
@@ -272,6 +272,22 @@
         "gp-3913",
         "gp-1130",
         "gp-3592"
+      ]
+    },
+    {
+      "at": "2026-12-31T17:06:31.945Z",
+      "theme": "deals",
+      "message": "1588241961108902181",
+      "title": "Best Steam & PC Game Deals Today – December 31, 2026",
+      "keys": [
+        "/deal/the-elder-scrolls-v-skyrim-special-edition-489830",
+        "/deal/atomic-heart-668580",
+        "/deal/fallout-76-1151340",
+        "/deal/warhammer-40-000-space-marine-2-2183900",
+        "/deal/american-truck-simulator-270880",
+        "/deal/resident-evil-4-2050650",
+        "/deal/red-dead-redemption-2-1174180",
+        "/deal/halo-the-master-chief-collection-976730"
       ]
     }
   ]
