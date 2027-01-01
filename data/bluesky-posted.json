@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 15,
+  "runs": 16,
   "posts": [
     {
       "at": "2026-12-25T14:29:40.044Z",
@@ -150,6 +150,16 @@
       "keys": [
         "/codes/mobile-legends",
         "/codes/free-fire"
+      ]
+    },
+    {
+      "at": "2027-01-01T21:28:51.267Z",
+      "theme": "drops",
+      "url": "https://bsky.app/profile/lootdropdeals.bsky.social/post/3n635ds5hje2a",
+      "title": "Active Twitch Drops & Free In-Game Loot – January 1, 2027",
+      "keys": [
+        "twitch:Black Desert|[TW] Streaming Class",
+        "twitch:Blue Protocol: Star Resonance|Season 4 Special Drops"
       ]
     }
   ]
