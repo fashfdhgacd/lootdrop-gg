@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 15,
+  "runs": 16,
   "posts": [
     {
       "at": "2026-12-25T14:28:19.959Z",
@@ -225,6 +225,21 @@
         "/codes/cookie-run-kingdom",
         "/codes/wuthering-waves",
         "/codes/dress-to-impress"
+      ]
+    },
+    {
+      "at": "2027-01-01T22:23:53.854Z",
+      "theme": "drops",
+      "event": "353e435b13ea4a25d31309b7a67eab4f54b8c928be4e5f393be13700aec9b17e",
+      "relays": 3,
+      "title": "Active Twitch Drops & Free In-Game Loot – January 1, 2027",
+      "keys": [
+        "twitch:World of Tanks|Festive Token Store #13",
+        "twitch:Marathon|Marathon Symbiosis Week 4",
+        "twitch:MARVEL Strike Force|MSF | Dec Week 5",
+        "twitch:Warhammer Online: Age of Reckoning|Keg End 2027 Twitch Drops",
+        "twitch:Star Citizen|Holiday 2026",
+        "twitch:Freestyle Football 2|Launch Drops: Pre-Season"
       ]
     }
   ],
