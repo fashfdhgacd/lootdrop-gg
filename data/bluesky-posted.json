@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 14,
+  "runs": 15,
   "posts": [
     {
       "at": "2026-12-25T14:29:40.044Z",
@@ -140,6 +140,16 @@
       "keys": [
         "/deal/remnant-ii-1282100",
         "/deal/stellaris-281990"
+      ]
+    },
+    {
+      "at": "2027-01-01T10:16:45.025Z",
+      "theme": "codes",
+      "url": "https://bsky.app/profile/lootdropdeals.bsky.social/post/3n5zxry2pvf2o",
+      "title": "Working Roblox & Gacha Redeem Codes – January 1, 2027",
+      "keys": [
+        "/codes/mobile-legends",
+        "/codes/free-fire"
       ]
     }
   ]
