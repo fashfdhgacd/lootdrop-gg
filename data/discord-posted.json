@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 20,
+  "runs": 21,
   "posts": [
     {
       "at": "2026-12-25T14:29:35.299Z",
@@ -320,6 +320,22 @@
         "twitch:Brawlhalla|Brawl Patch 11.02 Release",
         "twitch:Slickwave|Amethyst Broadcast",
         "twitch:Rust|Rustmas 2026"
+      ]
+    },
+    {
+      "at": "2027-01-01T17:16:29.729Z",
+      "theme": "free",
+      "message": "1588606856685822096",
+      "title": "Free PC & Console Games Today – January 1, 2027",
+      "keys": [
+        "gp-3923",
+        "gp-3924",
+        "gp-1890",
+        "gp-1106",
+        "gp-3789",
+        "gp-157",
+        "gp-3582",
+        "gp-3911"
       ]
     }
   ]
