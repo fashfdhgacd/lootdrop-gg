@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 15,
+  "runs": 16,
   "posts": [
     {
       "at": "2026-12-25T14:22:44.304Z",
@@ -300,6 +300,26 @@
         "/codes/cookie-run-kingdom",
         "/codes/genshin-impact",
         "/codes/fisch"
+      ]
+    },
+    {
+      "at": "2027-01-01T22:53:48.791Z",
+      "theme": "drops",
+      "url": "https://rentry.co/pss5nmxi",
+      "title": "Active Twitch Drops & Free In-Game Loot – January 1, 2027",
+      "keys": [
+        "twitch:BitCraft Online|Midwinter 2026",
+        "twitch:Delta Force|Welcome To 2027",
+        "twitch:Homicidy|On Air",
+        "twitch:Rust|Rustmas 2026",
+        "twitch:Black Desert|2027 BDO Drops (Jan 1)",
+        "twitch:Loftia|Frosted Skies Update",
+        "twitch:Caliber|S16D2 New Year Armory",
+        "twitch:Overwatch|S6: Chasing Shadows",
+        "twitch:Conqueror's Blade|S29 New Year Celebration",
+        "twitch:MARVEL Strike Force|MSF | Dec Week 5",
+        "twitch:Eternal Return|ER X DMRV Drops",
+        "twitch:Out of the Park Baseball 27|Laptophound 34"
       ]
     }
   ]
