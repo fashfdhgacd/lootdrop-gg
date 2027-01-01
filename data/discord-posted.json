@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 19,
+  "runs": 20,
   "posts": [
     {
       "at": "2026-12-25T14:29:35.299Z",
@@ -304,6 +304,22 @@
         "/codes/wuthering-waves",
         "/codes/blox-fruits",
         "/codes/genshin-impact"
+      ]
+    },
+    {
+      "at": "2027-01-01T08:04:06.477Z",
+      "theme": "drops",
+      "message": "1588467843194945682",
+      "title": "Active Twitch Drops & Free In-Game Loot – January 1, 2027",
+      "keys": [
+        "twitch:Splinterlands|December Week 4",
+        "twitch:Enshrouded|Enshrouded Fae Deer",
+        "twitch:Rise Online World|Mobile Drop 266",
+        "twitch:Where Winds Meet|Where Winds Meet Jan",
+        "twitch:Dragon Ball Gekishin Squadra|SQUADRA SEASON 7.3 Drops",
+        "twitch:Brawlhalla|Brawl Patch 11.02 Release",
+        "twitch:Slickwave|Amethyst Broadcast",
+        "twitch:Rust|Rustmas 2026"
       ]
     }
   ]
