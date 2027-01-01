@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 14,
+  "runs": 15,
   "posts": [
     {
       "at": "2026-12-25T14:28:19.959Z",
@@ -210,6 +210,21 @@
         "/deal/atomic-heart-668580",
         "/deal/fallout-76-1151340",
         "/deal/warhammer-40-000-space-marine-2-2183900"
+      ]
+    },
+    {
+      "at": "2027-01-01T13:02:15.407Z",
+      "theme": "codes",
+      "event": "14a419d9601105d0834f7b604f2acd2e05ec0223479a04dcf027e9b2a56c194c",
+      "relays": 4,
+      "title": "Working Roblox & Gacha Redeem Codes – January 1, 2027",
+      "keys": [
+        "/codes/brawl-stars",
+        "/codes/mobile-legends",
+        "/codes/honkai-star-rail",
+        "/codes/cookie-run-kingdom",
+        "/codes/wuthering-waves",
+        "/codes/dress-to-impress"
       ]
     }
   ],
