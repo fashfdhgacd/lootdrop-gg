@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 21,
+  "runs": 22,
   "posts": [
     {
       "at": "2026-12-25T14:29:35.299Z",
@@ -336,6 +336,22 @@
         "gp-157",
         "gp-3582",
         "gp-3911"
+      ]
+    },
+    {
+      "at": "2027-01-02T07:40:16.548Z",
+      "theme": "deals",
+      "message": "1588824234245886023",
+      "title": "Best Steam & PC Game Deals Today – January 2, 2027",
+      "keys": [
+        "/deal/call-of-duty-black-ops-iii-311210",
+        "/deal/sea-of-thieves-2026-edition-1172620",
+        "/deal/warhammer-40-000-rogue-trader-2186680",
+        "/deal/the-elder-scrolls-online-306130",
+        "/deal/fallout-4-377160",
+        "/deal/warhammer-40-000-darktide-1361210",
+        "/deal/ark-survival-ascended-2399830",
+        "/deal/sons-of-the-forest-1326470"
       ]
     }
   ]
