@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 16,
+  "runs": 17,
   "posts": [
     {
       "at": "2026-12-25T14:28:19.959Z",
@@ -240,6 +240,21 @@
         "twitch:Warhammer Online: Age of Reckoning|Keg End 2027 Twitch Drops",
         "twitch:Star Citizen|Holiday 2026",
         "twitch:Freestyle Football 2|Launch Drops: Pre-Season"
+      ]
+    },
+    {
+      "at": "2027-01-02T11:40:13.147Z",
+      "theme": "free",
+      "event": "2f5ba97f268e1be5b89865887c8293a5f699450732610cc89fae5335526fab94",
+      "relays": 4,
+      "title": "Free PC & Console Games Today – January 2, 2027",
+      "keys": [
+        "gp-3923",
+        "gp-3924",
+        "gp-3921",
+        "gp-2204",
+        "gp-3555",
+        "gp-3331"
       ]
     }
   ],
