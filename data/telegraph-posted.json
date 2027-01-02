@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 16,
+  "runs": 17,
   "posts": [
     {
       "at": "2026-12-25T14:22:40.485Z",
@@ -320,6 +320,26 @@
         "twitch:Mir Korabley|Lestakorabli - 26.12 #5",
         "twitch:Out of the Park Baseball 27|Affiliate 1/1/27",
         "twitch:Warhammer Online: Age of Reckoning|Keg End 2027 Twitch Drops"
+      ]
+    },
+    {
+      "at": "2027-01-02T10:25:11.097Z",
+      "theme": "free",
+      "url": "https://telegra.ph/Free-PC--Console-Games-Today--January-2-2027-01-02",
+      "title": "Free PC & Console Games Today – January 2, 2027",
+      "keys": [
+        "gp-3923",
+        "gp-3924",
+        "gp-157",
+        "gp-3876",
+        "gp-3386",
+        "gp-3911",
+        "gp-3331",
+        "gp-1482",
+        "gp-3334",
+        "gp-3592",
+        "gp-819",
+        "gp-2204"
       ]
     }
   ]
