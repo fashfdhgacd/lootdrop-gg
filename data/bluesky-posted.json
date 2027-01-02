@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 16,
+  "runs": 17,
   "posts": [
     {
       "at": "2026-12-25T14:29:40.044Z",
@@ -160,6 +160,16 @@
       "keys": [
         "twitch:Black Desert|[TW] Streaming Class",
         "twitch:Blue Protocol: Star Resonance|Season 4 Special Drops"
+      ]
+    },
+    {
+      "at": "2027-01-02T09:37:08.828Z",
+      "theme": "free",
+      "url": "https://bsky.app/profile/lootdropdeals.bsky.social/post/3n64g23eugw2o",
+      "title": "Free PC & Console Games Today – January 2, 2027",
+      "keys": [
+        "gp-3877",
+        "gp-3096"
       ]
     }
   ]
