@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runs": 16,
+  "runs": 17,
   "posts": [
     {
       "at": "2026-12-25T14:22:44.304Z",
@@ -320,6 +320,26 @@
         "twitch:MARVEL Strike Force|MSF | Dec Week 5",
         "twitch:Eternal Return|ER X DMRV Drops",
         "twitch:Out of the Park Baseball 27|Laptophound 34"
+      ]
+    },
+    {
+      "at": "2027-01-02T12:39:23.925Z",
+      "theme": "free",
+      "url": "https://rentry.co/r5p8xiif",
+      "title": "Free PC & Console Games Today – January 2, 2027",
+      "keys": [
+        "gp-3924",
+        "gp-3923",
+        "gp-3592",
+        "gp-3251",
+        "gp-3921",
+        "gp-1130",
+        "gp-3555",
+        "gp-3919",
+        "gp-3912",
+        "gp-3887",
+        "gp-3914",
+        "gp-2204"
       ]
     }
   ]
